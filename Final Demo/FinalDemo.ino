@@ -1,284 +1,297 @@
-//Travis Plumb + Tomas Padilla
-//Demo 2 Code
+// Travis Plumb + Tomas Padilla
+// Final Demo Code (built on the Demo 2 code)
+//
+// The Pi (final_demo.py) sends every ID-0 marker it sees, closest first:
+// bearing (deg, + = left), horizontal range from the camera (in), and the arrow.
+// This sketch picks the next marker on the path and runs the loop below.
+//
+// Run steps
+//   STARTUP    wait for the first packet from the Pi
+//   LOOK       stand still, let the camera catch up, average a few frames of the
+//              next marker (marker 1: closest card; later: the card nearest the last one)
+//   TURN       align with it, or take a sweep / search step if nothing was seen
+//   DRIVE      straight drive until the axle is STANDOFF_IN from the marker
+//   AT_MARKER  settle the arrow (votes from the approach + frames at the marker)
+//   TURN       ARROW_TURN_DEG toward the arrow, then LOOK for the next marker
+//   DONE       a full search found nothing in range (end of path), or MAX_MARKERS
 
 #include <Arduino.h>
 #include <Wire.h>
 #include <math.h>
-// ---------------- DEMO 2 CONFIGURATION ----------------
-// Set to 1 for Type 1 (find beacon, approach, stop).
-// Set to 2 for Type 2 (find beacon, approach, then turn 90 degrees toward the arrow).
-constexpr byte DEMO_TRIAL_TYPE = 2;
-static_assert(DEMO_TRIAL_TYPE == 1 || DEMO_TRIAL_TYPE == 2,
-              "DEMO_TRIAL_TYPE must be 1 or 2");
-const bool TURN_AT_BEACON = (DEMO_TRIAL_TYPE == 2);
 
-// Stop 13 inches from the marker. This is inside the required 18-inch limit.
-// Re-measure CAMERA_X_IN and the robot geometry before running.
-// Placeholder measurements, update once the robot is finished
-constexpr float CAMERA_X_IN     = 3.25;   // PLACEHOLDER: camera distance in front of the axle (in) !!! measure and change accordingly
-constexpr float CAMERA_Y_IN     = 0.0;   // PLACEHOLDER: camera offset left of center (in) !!! probably not necessary
-constexpr float STANDOFF_IN     = 13.0;  // PLACEHOLDER: stop distance from the beacon (in), set to 1.25 ft to be within demo range
-const float SEARCH_RATE_DEG_S   = 30.0;  // PLACEHOLDER: search rotation speed !!! should be okay.
-constexpr unsigned long VISION_LATENCY_MS = 150;  // PLACEHOLDER: camera to I2C delay (ms)
-// Robot measureables
-constexpr float WHEEL_RADIUS_IN = 3.0;   // wheel radius (in)
-constexpr float WHEEL_BASE_IN   = 14.0;  // distance between the wheels (in)
-// Trim adjustments for uneven wheel movement
+// ---------------- Run options ----------------
+const bool TURN_AT_MARKERS = true;         // false = stop at the first marker (Demo 2 style)
+const bool STOP_IF_NO_ARROW = false;       // true = a marker with no arrow ends the run right away
+const bool FAULT_ON_MOVE_TIMEOUT = false;  // false = log a stuck move and keep going
+
+// ---------------- Robot measurements ----------------
+constexpr float CAMERA_X_IN     = 3.25;  // camera lens in front of the axle (in) !!! measure
+constexpr float CAMERA_Y_IN     = 0.0;   // camera left of center (in)
+constexpr float STANDOFF_IN     = 13.0;  // axle-to-marker stop distance; must stay under 18 in
+constexpr float WHEEL_RADIUS_IN = 3.0;
+constexpr float WHEEL_BASE_IN   = 14.0;
 constexpr float RIGHT_TRIM = 1.023;  // raise to make the right wheel go farther on a drive
 constexpr float LEFT_TRIM  = 1.013;  // raise to make the left wheel go farther on a drive
 constexpr float TURN_TRIM  = 0.995;  // raise if 90 deg turns come up short
-// Wheel radius and wheel base with trims applied (used by odometry and velocity mode)
 constexpr float R_RIGHT_IN = WHEEL_RADIUS_IN / RIGHT_TRIM;
 constexpr float R_LEFT_IN  = WHEEL_RADIUS_IN / LEFT_TRIM;
 constexpr float BASE_EFF_IN = (R_RIGHT_IN + R_LEFT_IN) * TURN_TRIM * WHEEL_BASE_IN / (2.0 * WHEEL_RADIUS_IN);
-// Drive and turning speeds/rates variables
-const float DRIVE_SPEED_IN_S   = 8.0;      // top forward speed while approaching (in/s)
-const float MAX_TURN_RATE_DEG_S = 60.0;    // top turn rate while lining up (deg/s)
-const float K_HEADING          = 3.0;      // turn rate per radian of heading error
-const float K_DISTANCE         = 2.0;      // forward speed per inch left, slows down near the stop
-const float HEADING_GATE_DEG   = 20.0;     // no forward speed until heading error is under this
-const float FORWARD_ACCEL_IN_S2 = 15.0;    // how fast forward speed can increase (lower if wheels slip)
-const float TURN_ACCEL_RAD_S2   = 4.0;     // how fast turn rate can increase
-const float TARGET_FILTER_ALPHA = 0.3;     // weight of each new camera frame in the beacon position
-const float MAX_TARGET_DIST_IN  = 100.0;   // ignore camera distances farther than this
-// Final drive using the position controller
-const float FINAL_DRIVE_IN        = 4.0;   // switch to position control this far from the stop
-const float FINAL_HEADING_TOL_DEG = 4.0;   // only switch once lined up within this angle
-// Vision Pi timing
-const unsigned long LOOK_SETTLE_MS = 600; // Tune to exceed actual camera/filter delay
-const unsigned long LOOK_TIMEOUT_MS = 5000;
-const float ALIGN_TOL_DEG = 2.0;
-const byte ALIGN_FRAMES = 3;
-const byte MAX_ALIGNMENT_TURNS = 6;
-byte alignment_turns = 0;
-byte aligned_frames = 0;
-byte valid_look_frames = 0;
-byte missed_look_frames = 0;
-bool look_packet_seen = false;
-float look_angle_deg = 0.0;
-float look_range_in = 0.0;
-bool move_failed = false;
-const unsigned long FIRST_LOOK_FLUSH_MS = 250; // ignore frames this soon after the first look starts
-const int FIRST_FOUND_FRAMES = 4; // frames that must see the beacon on the first look
-const int FIRST_NOT_FOUND_LIMIT = 20; // empty frames before giving up and searching
-const unsigned long FIRST_LOOK_TIMEOUT_MS = 5000; // max length of the first look
-// Accounts for camera delay while robot is moving, keeps where the robot was over the last ~0.5 s
-constexpr unsigned long POSE_STEP_MS = 20;
-constexpr byte POSE_HISTORY_LEN = 24;
-constexpr unsigned long POSE_HISTORY_MS = POSE_STEP_MS * (POSE_HISTORY_LEN - 1);
-// Arrow detection: Python sends LEFT/RIGHT; fallback is used only if no arrow is recognized.
-const float         ARROW_TURN_DEG        = 90.0;  // size of the final turn
-const float         ARROW_READ_DIST_IN    = 12.0;  // read the arrow within this distance of the stop
-const byte          ARROW_READINGS_NEEDED = 2;     // matching readings in a row before trusting it
-const unsigned long ARROW_LOOK_TIMEOUT_MS = 1500;  // max wait at the beacon before using the fallback
-// Motor control pins
+
+// ---------------- Path rules (from the final demo instructions) ----------------
+const byte  MAX_MARKERS        = 8;     // path has 5 to 8 markers
+const float FIRST_MAX_RANGE_IN = 72.0;  // first marker starts 2-5 ft away (camera range + margin)
+const float NEXT_MAX_FROM_LAST_IN = 62.0;  // next marker is < 5 ft from the marker just reached, others > 5 ft
+const float NEXT_MAX_RANGE_IN  = 80.0;  // sanity limit on camera range for later markers
+const float VISITED_RADIUS_IN  = 20.0;  // ignore a marker this close to one already reached
+const float ARROW_TURN_DEG     = 80.0;  // < 90 so a close next marker lands inside the camera view
+const bool  USE_CARD_YAW       = true;  // turn relative to the card's facing, not the approach heading
+const float YAW_MAX_RANGE_IN   = 20.0;  // card yaw is good to ~2 deg inside 20 in, 5-10 deg at 30 in
+const byte  YAW_MIN_FRAMES     = 3;
+const float YAW_MAX_CORR_DEG   = 40.0;  // ignore a yaw correction bigger than this
+
+// ---------------- Looking ----------------
+const unsigned long LOOK_SETTLE_MS = 350;  // ignore frames this long after stopping (raise if align turns repeat)
+const byte  LOOK_FRAMES         = 3;      // frames of the target to average before acting
+const byte  LOOK_MAX_FRAMES     = 12;     // seen + missed frames before deciding "not here"
+const float ASSOC_RADIUS_IN     = 10.0;   // readings closer than this are the same marker
+const float ALIGN_TOL_DEG       = 2.5;    // drive with no turn if the axle bearing is within this
+const float SKIP_RELOOK_DEG     = 10.0;   // smaller turns go straight into the drive (no second look)
+const byte  MAX_ALIGNMENT_TURNS = 4;      // then drive anyway
+constexpr unsigned long VISION_LATENCY_MS = 150;  // camera-to-I2C delay, for frames taken while moving
+const unsigned long NO_PACKET_WARN_MS = 1000;
+
+// ---------------- Searching ----------------
+const int   SEARCH_DIR        = 1;      // +1 = counter-clockwise (left), as the instructions require
+const float SEARCH_STEP_DEG   = 30.0;   // keep below the camera's horizontal field of view
+const float SEARCH_BUDGET_DEG = 390.0;  // a full turn plus a step
+const float SWEEP_DEG         = 25.0;   // after an arrow turn: peek toward the old marker side, then the other
+const float FIRST_RANGE_RELAX = 1.4;    // second lap looking for marker 1 accepts this much more range
+const byte  FIRST_SEARCH_LAPS = 2;
+
+// ---------------- Arrow ----------------
+const byte ARROW_UNKNOWN = 0;
+const byte ARROW_LEFT    = 1;
+const byte ARROW_RIGHT   = 2;
+const byte ARROW_FALLBACK = ARROW_LEFT;            // turn used when no arrow was read
+const float ARROW_FAR_MAX_RANGE_IN = 60.0;         // votes from looks closer than this count
+const float ARROW_NEAR_RANGE_IN    = 30.0;         // "near" votes: end of the drive and at the marker
+const byte  ARROW_NEAR_LEAD        = 3;            // near-vote lead that decides right away
+const unsigned long ARROW_LOOK_TIMEOUT_MS = 1000;  // longest wait at a marker
+
+// ---------------- Close-range re-aim during the drive ----------------
+// Range from 5 ft away is only good to a few percent (the marker is ~30 px wide).
+// Once the marker is close, re-estimate where it is and move the stop point.
+const bool  REFINE_ON_APPROACH  = true;
+const float REFINE_RANGE_IN     = 32.0;  // use frames closer than this
+const byte  REFINE_FRAMES       = 3;     // re-aim after this many frames (and again after twice as many)
+const float REFINE_MAX_CHANGE_IN = 6.0;  // ignore a correction bigger than this (bad frames)
+
+// ---------------- Motion control (Demo 1/2 values) ----------------
+const unsigned long SAMPLE_MS = 10;
+const float COUNTS_PER_REV = 3200.0;
+const float Kp_pos = 7;
+const float Ki_pos = 0.2;
+const float Kp = 2;
+const float Battery_Voltage = 7.8;
+const float INTEGRAL_LIMIT = 2.0;
+const float TURN_MAX_WHEEL_SPEED = 1.5;   // rad/s, raise once turns are accurate
+const float DRIVE_MAX_WHEEL_SPEED = 3.0;  // rad/s, raise once stops are accurate
+const float MAX_WHEEL_ACCEL = 12.0;
+const float K_SYNC = 2.0;
+const float POS_TOL_RAD = 0.08;
+const float SPEED_TOL_RAD_S = 0.25;
+const int SETTLE_SAMPLES = 10;
+const float DEG2RAD = PI / 180.0;
+
+// ---------------- Pins ----------------
 const int enablePin = 4;
 const int signPin[2] = {7, 8};
 const int pwmPin[2] = {9, 10};
-// Encoder pins
 const int Apin = 2;  // m1 interrupt
 const int Bpin = 5;  // m1 digital
 const int Cpin = 3;  // m2 interrupt
 const int Dpin = 6;  // m2 digital
-// array mapping, robot drives camera first
-// index 0 = motor on pins 7/9 and encoder pins 2/5, index 1 = motor on pins 8/10 and encoder pins 3/6
-const int RIGHT_IDX = 1; // which index is the right wheel
-const int LEFT_IDX = 0; // which index is the left wheel
-const int MOTOR_DIR[2] = {-1, -1}; // flips the sign pin so positive voltage drives forward
-const int ENCODER_DIR[2] = {-1, -1}; // flips the counts so forward is positive
-// Control variables
-const unsigned long SAMPLE_MS = 10; // control loop period (ms)
-const float COUNTS_PER_REV = 3200.0; // encoder counts per wheel revolution
-const float Kp_pos = 7; // position loop proportional gain (Demo 1)
-const float Ki_pos = 0.2; // position loop integral gain (Demo 1)
-const float Kp = 2; // speed loop proportional gain (Demo 1)
-const float Battery_Voltage = 7.8;
-const float INTEGRAL_LIMIT = 2.0; // anti-windup limit
-const float TURN_MAX_WHEEL_SPEED = 1.5; // wheel speed limit for the 90 deg turn (rad/s)
-const float DRIVE_MAX_WHEEL_SPEED = 3.0; // wheel speed limit for driving and steering (rad/s)
-const float MAX_WHEEL_ACCEL = 12.0; // how fast wheel speed can increase in position mode
-const float K_SYNC = 2.0; // keeps the wheels together in position mode
-const float SPEED_FF_V_PER_RAD_S = 0.0; // PLACEHOLDER: 1/K from motor model, 0 = off
-const int SEARCH_DIR = 1;
-const float SEARCH_STEP_ANGLE = 30.0; // scan in 30-degree increments
-const float MAX_SEARCH_ROTATION_DEG = 360.0; // stop after one full revolution
-// completion conditions, a position move is done when both wheels are within these
-const float POS_TOL_RAD = 0.08;
-const float SPEED_TOL_RAD_S = 0.25;
-const int SETTLE_SAMPLES = 10; // for this many samples in a row
-const float DEG2RAD = PI / 180.0;
-// I2C communication
-const byte ARD_ADDR = 8; // Arduino address on the I2C bus
-const byte CMD_TARGET = 0x03; // command byte demo2.py sends with each target
-// arrow codes sent by CV
-const byte ARROW_UNKNOWN = 0;
-const byte ARROW_LEFT = 1;
-const byte ARROW_RIGHT = 2;
-const byte ARROW_FALLBACK = ARROW_LEFT; // turn used if no arrow is seen
-// Latest values from the Pi, written in receiveEvent and read in pollFrame
-volatile int16_t received_angle = 0;
-volatile uint16_t received_dist = 0;
-volatile byte received_arrow = 0;
-volatile bool new_target_received = false;
-// navigation states for state machine (see the run steps at the top)
+const int RIGHT_IDX = 1;
+const int LEFT_IDX = 0;
+const int MOTOR_DIR[2] = {-1, -1};
+const int ENCODER_DIR[2] = {-1, -1};
+
+// ---------------- I2C ----------------
+const byte ARD_ADDR = 8;
+const byte CMD_FRAME = 0x04;               // must match final_demo.py
+const byte MAX_DET = 3;                    // markers per packet
+const byte BYTES_PER_DET = 6;
+const byte PACKET_DATA_LEN = 2 + BYTES_PER_DET * MAX_DET;  // bytes after the command byte
+const int8_t YAW_UNKNOWN = -128;
+volatile byte rx_buf[PACKET_DATA_LEN];
+volatile bool new_frame = false;
+volatile unsigned int rx_bad = 0;
+
+// ---------------- Types ----------------
 enum State : byte {
-  ST_STARTUP = 0,  // waiting for the Pi
-  ST_FIRST_LOOK = 1,  // standing still, is the beacon in view?
-  ST_SEARCH = 2,  // turning to find the beacon
-  ST_APPROACH = 3,  // steering toward and driving at the beacon
-  ST_FINAL_DRIVE = 4,  // last few inches on the position controller
-  ST_AT_BEACON = 5,  // stopped, waiting for the arrow
-  ST_TURN_90 = 6,  // turning toward the arrow
-  ST_ALIGN = 8,
-  ST_FAULT = 9,
-  ST_DONE = 7   // finished, motors off
+  ST_STARTUP = 0,
+  ST_LOOK = 1,
+  ST_TURN = 2,
+  ST_DRIVE = 3,
+  ST_AT_MARKER = 4,
+  ST_DONE = 5,
+  ST_FAULT = 6
 };
-// which controller is driving the motors
-enum ControlMode : byte { CTRL_OFF, CTRL_VELOCITY, CTRL_POSITION };
-// type of position move, sets the speed limit and wheel sync
+enum ControlMode : byte { CTRL_OFF, CTRL_POSITION };
 enum MoveType : byte { MOVE_NONE, MOVE_TURN, MOVE_DRIVE };
-enum LookResult : byte { LOOK_PENDING, LOOK_FOUND, LOOK_MISSED };
-// one camera frame from the Pi
+// what the robot is doing when a look comes up empty
+enum SearchPhase : byte { SP_NONE, SP_AFTER_ARROW, SP_SWEEP1, SP_SWEEP2, SP_SEARCH };
+
+struct Detection {
+  float angle_deg;  // positive = left
+  float range_in;   // camera to marker
+  byte arrow;
+  bool yaw_ok;
+  float yaw_deg;    // direction into the card relative to the camera axis, positive = left
+};
 struct Frame {
-bool found;       // marker seen
-  byte arrow;       // ARROW_UNKNOWN, ARROW_LEFT, or ARROW_RIGHT
-float angle_deg;  // angle to the marker, positive = left
-float range_in;   // distance from the camera to the marker (in)
+  byte seq;
+  byte count;
+  Detection det[MAX_DET];  // closest first
 };
-// robot position and heading
 struct Pose {
-float x, y, phi;
+  float x, y, phi;
 };
-// Encoder counts
+
+// ---------------- Encoders and wheels ----------------
 volatile long rotation_count = 0;
 volatile long rotation_count2 = 0;
 long prev_pos1_counts = 0;
 long prev_pos2_counts = 0;
-// Timing variables
 unsigned long last_time_ms = 0;
-// Wheel control (index 0 and 1, see array mapping)
-float desired_speed[2] = {0, 0};   // rad/s
-float actual_speed[2] = {0, 0};    // rad/s
-float desired_pos[2] = {0, 0};     // rad
-float actual_pos[2] = {0, 0};      // rad
+float desired_speed[2] = {0, 0};
+float actual_speed[2] = {0, 0};
+float desired_pos[2] = {0, 0};
+float actual_pos[2] = {0, 0};
 float integral_error[2] = {0, 0};
 float pos_error[2] = {0, 0};
 float error[2] = {0, 0};
 float Voltage[2] = {0, 0};
 unsigned int PWM[2] = {0, 0};
-// Robot bearings from odometry
+
+// ---------------- Odometry ----------------
 float robot_x = 0.0;
 float robot_y = 0.0;
 float robot_phi = 0.0;
 float prev_odom_right = 0.0;
 float prev_odom_left = 0.0;
 bool odom_initialized = false;
-// Pose history
+constexpr unsigned long POSE_STEP_MS = 20;
+constexpr byte POSE_HISTORY_LEN = 24;
 Pose pose_hist[POSE_HISTORY_LEN];
-byte pose_head = 0;                // newest entry
+byte pose_head = 0;
 byte pose_count = 0;
 unsigned long last_pose_ms = 0;
-// Steering commands for velocity mode
+
+// ---------------- Moves ----------------
 ControlMode control_mode = CTRL_OFF;
-float cmd_rho_dot = 0.0;           // forward speed (in/s)
-float cmd_phi_dot = 0.0;           // turn rate (rad/s), positive = left
-// Position moves
 MoveType move_type = MOVE_NONE;
 unsigned long move_start_ms = 0;
 unsigned long move_timeout_ms = 0;
 int settled_samples = 0;
-// State machine
+bool move_failed = false;
+
+// ---------------- State machine ----------------
 State state = ST_STARTUP;
-unsigned long trial_start_ms = 0;  // when the Arduino started
-unsigned long state_start_ms = 0;  // when the current state started
-unsigned long first_move_ms = 0;   // when the robot first moved (timer start)
+unsigned long trial_start_ms = 0;
+unsigned long state_start_ms = 0;
+unsigned long first_move_ms = 0;
 bool has_moved = false;
-bool vision_alive = false;         // true once any frame has come from the Pi
-float search_turned_rad = 0.0;     // how far the search has turned
-float search_ref_rad = 0.0;        // how far the search should have turned by now
-float prev_search_phi = 0.0;
-// First look
-int look_found = 0;
-int look_missed = 0;
-// Beacon position estimate (same frame as odometry)
+bool vision_alive = false;
+unsigned long last_packet_ms = 0;
+unsigned long last_warn_ms = 0;
+float pending_drive_in = 0.0;   // drive to start when the current turn finishes (0 = look instead)
+
+// current look
+byte look_seen = 0;
+byte look_missed = 0;
+float look_angle_sum = 0.0;
+float look_range_sum = 0.0;
+float look_mx_sum = 0.0;
+float look_my_sum = 0.0;
+byte look_left = 0;
+byte look_right = 0;
+byte alignment_turns = 0;
+
+// current target (odometry frame)
 bool target_valid = false;
-int target_frames = 0;
 float target_x = 0.0;
 float target_y = 0.0;
-// Arrow
-byte arrow_last = ARROW_UNKNOWN;   // last left/right reading
-byte arrow_streak = 0;             // matching readings in a row
-byte arrow_choice = ARROW_UNKNOWN; // decided turn direction
-bool arrow_guessed = false;        // true if the fallback was used
+byte far_left = 0, far_right = 0;    // arrow votes from looks
+byte near_left = 0, near_right = 0;  // arrow votes from the end of the drive and at the marker
+float near_yaw_sum = 0.0;            // card yaw readings from close up
+byte near_yaw_n = 0;
+float near_tx_sum = 0.0;             // marker position from close-up frames during the drive
+float near_ty_sum = 0.0;
+byte near_pos_n = 0;
+
+// path progress
+byte markers_reached = 0;
+float visited_x[MAX_MARKERS];
+float visited_y[MAX_MARKERS];
+unsigned long reach_ms[MAX_MARKERS];
+SearchPhase search_phase = SP_NONE;
+int sweep_sign = 1;            // which way to peek first after an arrow turn
+float search_rot_deg = 0.0;    // search rotation since the last marker was found
+float search_total_deg = 0.0;  // all search rotation this run
+byte first_search_laps = 0;
+
+
 // ---------------- Function declarations ----------------
-// Helpers
-float wrapAngle(float angle);                          // keeps an angle between -pi and pi
-float clampf(float v, float lo, float hi);             // limits a value to a range
-float rampTo(float current, float target, float step); // limits how fast a command speeds up
-// Encoders and I2C (interrupts)
-void encoder1ISR();                                    // counts encoder 1 (pin 2)
-void encoder2ISR();                                    // counts encoder 2 (pin 3)
-long MyEnc();                                          // reads encoder 1 counts
-long MyEnc2();                                         // reads encoder 2 counts
-long wheelCounts(int i);                               // encoder counts for wheel i, forward positive
-void receiveEvent(int numBytes);                       // stores a target packet from the Pi
-// Odometry
-void readWheels(float dt);                             // wheel angles and speeds from the encoders
-void updateOdometry();                                 // updates robot x, y, and heading
-void recordPose(unsigned long now);                    // saves the pose every 20 ms
-Pose poseAt(unsigned long now, unsigned long age_ms);  // pose from age_ms ago (when a frame was taken)
-// Motion and wheel control
-void holdPosition();                                   // hold the wheels where they are
-void motorsOff();                                      // cut motor power
-void markMoving(unsigned long now);                    // records when the robot first moves
-void startMove(MoveType type, float dthetaR, float dthetaL, unsigned long now); // new position move
-void startTurn(float angle_rad, unsigned long now);    // in-place turn, positive = left
-void startDrive(float dist_in, unsigned long now);     // straight drive in inches
-bool updateMoveStatus(unsigned long now);              // true once the current position move is done
-void applySpeedLoop(int i, float speed_setpoint, float ff_volts); // speed P loop, sets PWM and sign pin
-void runPositionControl(float dt);                     // Demo 1 position PI for both wheels
-void runVelocityControl(float dt);                     // steering: forward speed and turn rate to wheels
-// Camera data
-bool pollFrame(Frame &f);                              // gets the newest packet from the Pi
-void handleFrame(const Frame &f, unsigned long now);   // uses a frame for the beacon and arrow
-void updateTarget(const Frame &f, unsigned long now);  // updates the beacon position estimate
-float distanceLeft();                                  // inches left to the stop point
-float headingError();                                  // angle to the beacon, positive = left
-void readArrow(byte arrow);                            // decides the arrow from matching readings
-// State machine
-void setState(State s, unsigned long now);             // changes state and prints it
-void startTrial(unsigned long now);                    // resets everything, starts the first look
-void startSearch(unsigned long now);                   // starts turning to find the beacon
-void startApproach(unsigned long now);                 // starts steering toward the beacon
-void startFinalDrive(unsigned long now);               // last few inches on position control
-void arriveAtBeacon(unsigned long now);                // stopped: finish, or go to the arrow turn
-void startArrowTurn(unsigned long now);                // 90 deg turn toward the arrow (or fallback)
-void finishTrial(unsigned long now);                   // motors off, prints results
-void runStateMachine(unsigned long now, bool move_finished, float dt); // runs the current state
-void beginStationaryLook(unsigned long now) {
-  holdPosition();
-  aligned_frames = valid_look_frames = missed_look_frames = 0;
-  look_packet_seen = false;
-  target_valid = false;
-  target_frames = 0;
-  setState(ST_FIRST_LOOK, now);
-}
+float wrapAngle(float angle);
+float clampf(float v, float lo, float hi);
+float rampTo(float current, float target, float step);
+void encoder1ISR();
+void encoder2ISR();
+long MyEnc();
+long MyEnc2();
+long wheelCounts(int i);
+void receiveEvent(int numBytes);
+void readWheels(float dt);
+void updateOdometry();
+void recordPose(unsigned long now);
+Pose poseAt(unsigned long now, unsigned long age_ms);
+void holdPosition();
+void motorsOff();
+void markMoving(unsigned long now);
+void startMove(MoveType type, float dthetaR, float dthetaL, unsigned long now);
+void startTurn(float angle_rad, unsigned long now);
+void startDrive(float dist_in, unsigned long now);
+bool updateMoveStatus(unsigned long now);
+void applySpeedLoop(int i, float speed_setpoint, float ff_volts);
+void runPositionControl(float dt);
+bool pollFrame(Frame &f);
+void markerWorld(const Pose &p, const Detection &d, float &mx, float &my);
+bool isVisited(float mx, float my);
+int pickTarget(const Frame &f, const Pose &p);
+void handleFrame(const Frame &f, unsigned long now);
+void countNear(const Frame &f, unsigned long now);
+void refineDrive();
+byte decideArrow(bool final_call);
+void setState(State s, unsigned long now);
+void startRun(unsigned long now);
+void beginLook(unsigned long now);
+void targetFound(unsigned long now);
+void targetNotSeen(unsigned long now);
+void searchStep(unsigned long now);
+void turnFor(float angle_deg, float drive_after_in, unsigned long now);
+void startLegDrive(float dist_in, unsigned long now);
+void arriveAtMarker(unsigned long now);
+void startArrowTurn(byte dir, unsigned long now);
+void finishRun(unsigned long now, bool fault);
+void runStateMachine(unsigned long now, bool move_finished);
 
-void stopWithFault(unsigned long now) {
-  motorsOff();
-  control_mode = CTRL_OFF;
-  setState(ST_FAULT, now);
-  Serial.println(F("FAULT: stopped; reset to retry"));
-}
-
-// ---------------- Helpers -----------------
-// angle wrapping helper, keeps angle between [-pi,+pi].
+// ---------------- Helpers ----------------
 float wrapAngle(float angle) {
   while (angle > PI) angle -= 2.0 * PI;
   while (angle < -PI) angle += 2.0 * PI;
   return angle;
 }
-// limits v to between lo and hi
 float clampf(float v, float lo, float hi) {
   if (v < lo) return lo;
   if (v > hi) return hi;
@@ -286,15 +299,15 @@ float clampf(float v, float lo, float hi) {
 }
 // limits how fast a command speeds up, slowing down is not limited
 float rampTo(float current, float target, float step) {
-  if (target * current < 0.0) current = 0.0;  // changing direction, start from zero
+  if (target * current < 0.0) current = 0.0;
   if (fabs(target) <= fabs(current)) return target;
   return clampf(target, current - step, current + step);
 }
+
 // ---------------- Encoders and I2C ----------------
-// ISR
 void encoder1ISR() {
-int thisA = digitalRead(Apin);
-int thisB = digitalRead(Bpin);
+  int thisA = digitalRead(Apin);
+  int thisB = digitalRead(Bpin);
   if (thisA == thisB) {
     rotation_count += 2;
   } else {
@@ -302,123 +315,81 @@ int thisB = digitalRead(Bpin);
   }
 }
 void encoder2ISR() {
-int thisC = digitalRead(Cpin);
-int thisD = digitalRead(Dpin);
+  int thisC = digitalRead(Cpin);
+  int thisD = digitalRead(Dpin);
   if (thisC == thisD) {
     rotation_count2 -= 2;
   } else {
     rotation_count2 += 2;
   }
 }
-// Encoder reader, fixes counts by using 1 interrupt for encoder
 long MyEnc() {
-long count;
-int thisA = digitalRead(Apin);
-int thisB = digitalRead(Bpin);
+  long count;
+  int thisA = digitalRead(Apin);
+  int thisB = digitalRead(Bpin);
   noInterrupts();
   count = rotation_count;
   interrupts();
-  if (thisA != thisB) {
-    count = count + 1;
-  }
+  if (thisA != thisB) count = count + 1;
   return count;
 }
-// Encoder 2 reader, fixes counts by using 1 interrupt for encoder
 long MyEnc2() {
-long count;
-int thisC = digitalRead(Cpin);
-int thisD = digitalRead(Dpin);
+  long count;
+  int thisC = digitalRead(Cpin);
+  int thisD = digitalRead(Dpin);
   noInterrupts();
   count = rotation_count2;
   interrupts();
-  if (thisC != thisD) {
-    count = count + 1;
-  }
+  if (thisC != thisD) count = count + 1;
   return count;
 }
-// Receive I2C target from Raspberry Pi
-// Runs as an interrupt, so it only stores the bytes. pollFrame() reads them in the loop.
-void receiveEvent(int numBytes) {
-  (void)numBytes;
-  if (Wire.available() <= 0) return;
-
-  byte cmd = Wire.read();
-  if (cmd == CMD_TARGET && Wire.available() >= 5) {
-    // Python's smbus write_i2c_block_data() sends:
-    // command, byte-count (5), angle low/high, distance low/high, arrow.
-    // A raw I2C writer sends command followed directly by the five data bytes.
-    byte first = Wire.read();
-    byte a_lo;
-
-    if (first == 5 && Wire.available() >= 5) {
-      // SMBus block format: discard the block-length byte.
-      a_lo = Wire.read();
-    } else {
-      // Raw I2C format: first byte is the low byte of the angle.
-      a_lo = first;
-    }
-
-    if (Wire.available() >= 4) {
-      byte a_hi = Wire.read();
-      byte d_lo = Wire.read();
-      byte d_hi = Wire.read();
-      byte arrow = Wire.read();
-
-      received_angle = (int16_t)((uint16_t)a_lo | ((uint16_t)a_hi << 8));
-      received_dist = (uint16_t)d_lo | ((uint16_t)d_hi << 8);
-      received_arrow = arrow;
-      new_target_received = true;
-    }
-  }
-
-  // Discard any unexpected trailing bytes.
-  while (Wire.available() > 0) {
-    Wire.read();
-  }
-}
-// encoder counts with forward as positive
 long wheelCounts(int i) {
   return ENCODER_DIR[i] * (i == 0 ? MyEnc() : MyEnc2());
 }
+// Runs as an interrupt: only copy the bytes. pollFrame() decodes them in the loop.
+void receiveEvent(int numBytes) {
+  if (Wire.available() > 0) {
+    byte cmd = Wire.read();
+    if (cmd == CMD_FRAME && numBytes >= 1 + PACKET_DATA_LEN) {
+      for (byte i = 0; i < PACKET_DATA_LEN; i++) rx_buf[i] = Wire.read();
+      new_frame = true;
+    } else {
+      rx_bad++;
+    }
+  }
+  while (Wire.available() > 0) Wire.read();
+}
+
 // ---------------- Odometry ----------------
-// Read encoder positions and speeds
 void readWheels(float dt) {
-long pos1_counts = wheelCounts(0);
-long pos2_counts = wheelCounts(1);
-  // Convert counts to wheel angles
+  long pos1_counts = wheelCounts(0);
+  long pos2_counts = wheelCounts(1);
   actual_pos[0] = 2.0 * PI * (float)pos1_counts / COUNTS_PER_REV;
   actual_pos[1] = 2.0 * PI * (float)pos2_counts / COUNTS_PER_REV;
-  // Calculate wheel speeds using actual elapsed time
   actual_speed[0] = 2.0 * PI * (float)(pos1_counts - prev_pos1_counts) / (COUNTS_PER_REV * dt);
   actual_speed[1] = 2.0 * PI * (float)(pos2_counts - prev_pos2_counts) / (COUNTS_PER_REV * dt);
   prev_pos1_counts = pos1_counts;
   prev_pos2_counts = pos2_counts;
 }
-// Uses changes in wheel angles to determine and estimate robot position, i.e. odometry
 void updateOdometry() {
-float thetaR = actual_pos[RIGHT_IDX];
-float thetaL = actual_pos[LEFT_IDX];
-  // initialize history
+  float thetaR = actual_pos[RIGHT_IDX];
+  float thetaL = actual_pos[LEFT_IDX];
   if (!odom_initialized) {
     prev_odom_right = thetaR;
     prev_odom_left = thetaL;
     odom_initialized = true;
     return;
   }
-  // incremental wheel travel in inches
-float dsR = R_RIGHT_IN * (thetaR - prev_odom_right);
-float dsL = R_LEFT_IN * (thetaL - prev_odom_left);
+  float dsR = R_RIGHT_IN * (thetaR - prev_odom_right);
+  float dsL = R_LEFT_IN * (thetaL - prev_odom_left);
   prev_odom_right = thetaR;
   prev_odom_left = thetaL;
-  // robot forward displacement and heading change
-float ds = (dsR + dsL) / 2.0;
-float dphi = (dsR - dsL) / BASE_EFF_IN;
-  // midpoint integration for x-y position
+  float ds = (dsR + dsL) / 2.0;
+  float dphi = (dsR - dsL) / BASE_EFF_IN;
   robot_x += ds * cos(robot_phi + dphi / 2.0);
   robot_y += ds * sin(robot_phi + dphi / 2.0);
   robot_phi = wrapAngle(robot_phi + dphi);
 }
-// saves robot position every 20 ms in a ring buffer
 void recordPose(unsigned long now) {
   if (pose_count > 0 && now - last_pose_ms < POSE_STEP_MS) return;
   last_pose_ms = now;
@@ -428,18 +399,18 @@ void recordPose(unsigned long now) {
   pose_hist[pose_head].phi = robot_phi;
   if (pose_count < POSE_HISTORY_LEN) pose_count++;
 }
-// robot position from age_ms ago, used because a camera frame is already old when it arrives
+// robot pose from age_ms ago (a camera frame is already old when it arrives)
 Pose poseAt(unsigned long now, unsigned long age_ms) {
   Pose p = {robot_x, robot_y, robot_phi};
   if (pose_count == 0) return p;
-unsigned long since_last = now - last_pose_ms;
-unsigned long back = (age_ms > since_last) ? (age_ms - since_last + POSE_STEP_MS / 2) / POSE_STEP_MS : 0;
+  unsigned long since_last = now - last_pose_ms;
+  unsigned long back = (age_ms > since_last) ? (age_ms - since_last + POSE_STEP_MS / 2) / POSE_STEP_MS : 0;
   if (back >= pose_count) back = pose_count - 1;
   byte idx = (pose_head + POSE_HISTORY_LEN - (byte)back) % POSE_HISTORY_LEN;
   return pose_hist[idx];
 }
+
 // ---------------- Motion and wheel control ----------------
-// holds the wheels where they are
 void holdPosition() {
   for (int i = 0; i < 2; i++) {
     desired_pos[i] = actual_pos[i];
@@ -450,7 +421,6 @@ void holdPosition() {
   settled_samples = 0;
   control_mode = CTRL_POSITION;
 }
-// cuts power to both motors
 void motorsOff() {
   PWM[0] = PWM[1] = 0;
   analogWrite(pwmPin[0], 0);
@@ -458,18 +428,15 @@ void motorsOff() {
   desired_speed[0] = 0.0;
   desired_speed[1] = 0.0;
 }
-// marks when the timer starts
 void markMoving(unsigned long now) {
   if (!has_moved) {
     has_moved = true;
     first_move_ms = now;
   }
 }
-// sets new wheel targets from the current wheel positions
 void startMove(MoveType type, float dthetaR, float dthetaL, unsigned long now) {
   desired_pos[RIGHT_IDX] = actual_pos[RIGHT_IDX] + dthetaR;
   desired_pos[LEFT_IDX] = actual_pos[LEFT_IDX] + dthetaL;
-  // reset integral for each move
   integral_error[0] = 0.0;
   integral_error[1] = 0.0;
   control_mode = CTRL_POSITION;
@@ -478,30 +445,28 @@ void startMove(MoveType type, float dthetaR, float dthetaL, unsigned long now) {
   move_failed = false;
   settled_samples = 0;
   markMoving(now);
-  // timeout in case a wheel never settles
-float max_speed = (type == MOVE_TURN) ? TURN_MAX_WHEEL_SPEED : DRIVE_MAX_WHEEL_SPEED;
-float largest = fabs(dthetaR) > fabs(dthetaL) ? fabs(dthetaR) : fabs(dthetaL);
+  float max_speed = (type == MOVE_TURN) ? TURN_MAX_WHEEL_SPEED : DRIVE_MAX_WHEEL_SPEED;
+  float largest = fabs(dthetaR) > fabs(dthetaL) ? fabs(dthetaR) : fabs(dthetaL);
   move_timeout_ms = 1500UL + (unsigned long)(2000.0 * largest / max_speed);
 }
-// Wheel-angle changes for an in-place turn, positive = left
+// in-place turn, positive = left
 void startTurn(float angle_rad, unsigned long now) {
-float dthetaR = TURN_TRIM * (WHEEL_BASE_IN * angle_rad) / (2.0 * WHEEL_RADIUS_IN);
+  float dthetaR = TURN_TRIM * (WHEEL_BASE_IN * angle_rad) / (2.0 * WHEEL_RADIUS_IN);
   startMove(MOVE_TURN, dthetaR, -dthetaR, now);
 }
-// Wheel-angle changes for a straight drive
 void startDrive(float dist_in, unsigned long now) {
   startMove(MOVE_DRIVE,
             RIGHT_TRIM * dist_in / WHEEL_RADIUS_IN,
             LEFT_TRIM * dist_in / WHEEL_RADIUS_IN,
             now);
 }
-// Check whether both wheels have reached their targets
+// true once both wheels are on target and still (or the move timed out)
 bool updateMoveStatus(unsigned long now) {
   if (control_mode != CTRL_POSITION || move_type == MOVE_NONE) return false;
-bool position_ok =
+  bool position_ok =
       fabs(desired_pos[RIGHT_IDX] - actual_pos[RIGHT_IDX]) < POS_TOL_RAD &&
       fabs(desired_pos[LEFT_IDX] - actual_pos[LEFT_IDX]) < POS_TOL_RAD;
-bool speed_ok =
+  bool speed_ok =
       fabs(actual_speed[RIGHT_IDX]) < SPEED_TOL_RAD_S &&
       fabs(actual_speed[LEFT_IDX]) < SPEED_TOL_RAD_S;
   if (position_ok && speed_ok) {
@@ -509,13 +474,12 @@ bool speed_ok =
   } else {
     settled_samples = 0;
   }
-unsigned long elapsed = now - move_start_ms;
-bool timed_out = (elapsed > move_timeout_ms && speed_ok) || elapsed > 2 * move_timeout_ms;
-  // Require stable readings over multiple control samples
+  unsigned long elapsed = now - move_start_ms;
+  bool timed_out = (elapsed > move_timeout_ms && speed_ok) || elapsed > 2 * move_timeout_ms;
   if (settled_samples >= SETTLE_SAMPLES || timed_out) {
     if (settled_samples < SETTLE_SAMPLES) {
       move_failed = true;
-      Serial.println(F("Move timed out; stopping"));
+      Serial.println(F("WARNING: move timed out"));
     }
     move_type = MOVE_NONE;
     settled_samples = 0;
@@ -523,11 +487,9 @@ bool timed_out = (elapsed > move_timeout_ms && speed_ok) || elapsed > 2 * move_t
   }
   return false;
 }
-// speed controller, sets motor voltage and direction
 void applySpeedLoop(int i, float speed_setpoint, float ff_volts) {
   error[i] = speed_setpoint - actual_speed[i];
   Voltage[i] = clampf(Kp * error[i] + ff_volts, -Battery_Voltage, Battery_Voltage);
-  // MOTOR_DIR flips the sign pin for how the motor is mounted
   if (Voltage[i] * MOTOR_DIR[i] >= 0.0) {
     digitalWrite(signPin[i], HIGH);
   } else {
@@ -537,30 +499,26 @@ void applySpeedLoop(int i, float speed_setpoint, float ff_volts) {
   if (PWM[i] > 255) PWM[i] = 255;
   analogWrite(pwmPin[i], PWM[i]);
 }
-// mini project existing nested wheel controllers
 void runPositionControl(float dt) {
-float max_speed = (move_type == MOVE_DRIVE) ? DRIVE_MAX_WHEEL_SPEED : TURN_MAX_WHEEL_SPEED;
-float accel_step = MAX_WHEEL_ACCEL * dt;
-  // keeps both wheels moving together
-float eR = desired_pos[RIGHT_IDX] - actual_pos[RIGHT_IDX];
-float eL = desired_pos[LEFT_IDX] - actual_pos[LEFT_IDX];
-float sync_adj[2] = {0.0, 0.0};
+  float max_speed = (move_type == MOVE_DRIVE) ? DRIVE_MAX_WHEEL_SPEED : TURN_MAX_WHEEL_SPEED;
+  float accel_step = MAX_WHEEL_ACCEL * dt;
+  float eR = desired_pos[RIGHT_IDX] - actual_pos[RIGHT_IDX];
+  float eL = desired_pos[LEFT_IDX] - actual_pos[LEFT_IDX];
+  float sync_adj[2] = {0.0, 0.0};
   if (move_type == MOVE_DRIVE) {
-float c = K_SYNC * (eR / RIGHT_TRIM - eL / LEFT_TRIM);
+    float c = K_SYNC * (eR / RIGHT_TRIM - eL / LEFT_TRIM);
     sync_adj[RIGHT_IDX] = c;
     sync_adj[LEFT_IDX] = -c;
   } else if (move_type == MOVE_TURN) {
-float c = K_SYNC * (eR + eL);
+    float c = K_SYNC * (eR + eL);
     sync_adj[RIGHT_IDX] = c;
     sync_adj[LEFT_IDX] = c;
   }
   for (int i = 0; i < 2; i++) {
     pos_error[i] = desired_pos[i] - actual_pos[i];
-    // Position-loop anti-windup
     integral_error[i] += pos_error[i] * dt;
     integral_error[i] = clampf(integral_error[i], -INTEGRAL_LIMIT, INTEGRAL_LIMIT);
-    // position PI gives the wheel speed setpoint
-float cmd = Kp_pos * pos_error[i] + Ki_pos * integral_error[i];
+    float cmd = Kp_pos * pos_error[i] + Ki_pos * integral_error[i];
     cmd = clampf(cmd, -max_speed, max_speed);
     desired_speed[i] = rampTo(desired_speed[i], cmd, accel_step);
     float assist_volts = 0.0;
@@ -573,119 +531,186 @@ float cmd = Kp_pos * pos_error[i] + Ki_pos * integral_error[i];
     applySpeedLoop(i, desired_speed[i] + sync_adj[i], assist_volts);
   }
 }
-// steering control, forward speed and turn rate to wheel speeds
-void runVelocityControl(float dt) {
-  (void)dt;
-  // right wheel = (forward + turn * half base) / radius, left wheel = (forward - turn * half base) / radius
-float half_base = BASE_EFF_IN / 2.0;
-float wR = (cmd_rho_dot + cmd_phi_dot * half_base) / R_RIGHT_IN;
-float wL = (cmd_rho_dot - cmd_phi_dot * half_base) / R_LEFT_IN;
-  // scale both wheels down if one is over the limit
-float biggest = fabs(wR) > fabs(wL) ? fabs(wR) : fabs(wL);
-  if (biggest > DRIVE_MAX_WHEEL_SPEED) {
-float k = DRIVE_MAX_WHEEL_SPEED / biggest;
-    wR *= k;
-    wL *= k;
-  }
-  desired_speed[RIGHT_IDX] = wR;
-  desired_speed[LEFT_IDX] = wL;
-  applySpeedLoop(RIGHT_IDX, wR, SPEED_FF_V_PER_RAD_S * wR);
-  applySpeedLoop(LEFT_IDX, wL, SPEED_FF_V_PER_RAD_S * wL);
-}
+
 // ---------------- Camera data ----------------
-// Check for new target from Raspberry Pi, converts it to degrees and inches
 bool pollFrame(Frame &f) {
-  if (!new_target_received) return false;
+  if (!new_frame) return false;
+  byte b[PACKET_DATA_LEN];
   noInterrupts();
-int16_t angle = received_angle;
-uint16_t dist = received_dist;
-  byte arrow = received_arrow;
-  new_target_received = false;
+  for (byte i = 0; i < PACKET_DATA_LEN; i++) b[i] = rx_buf[i];
+  new_frame = false;
   interrupts();
-  f.found = dist > 0;
-  f.angle_deg = angle / 100.0;
-  f.range_in = dist / 10.0;
-  // Accept only the two defined arrow codes.
-  f.arrow = (arrow == ARROW_LEFT || arrow == ARROW_RIGHT) ? arrow : ARROW_UNKNOWN;
+  f.seq = b[0];
+  f.count = b[1] > MAX_DET ? MAX_DET : b[1];
+  for (byte k = 0; k < f.count; k++) {
+    const byte *p = b + 2 + BYTES_PER_DET * k;
+    int16_t a = (int16_t)((uint16_t)p[0] | ((uint16_t)p[1] << 8));
+    uint16_t d = (uint16_t)p[2] | ((uint16_t)p[3] << 8);
+    f.det[k].angle_deg = a / 100.0;
+    f.det[k].range_in = d / 10.0;
+    f.det[k].arrow = (p[4] == ARROW_LEFT || p[4] == ARROW_RIGHT) ? p[4] : ARROW_UNKNOWN;
+    int8_t y = (int8_t)p[5];
+    f.det[k].yaw_ok = (y != YAW_UNKNOWN);
+    f.det[k].yaw_deg = y;
+  }
   return true;
 }
-// uses a CV frame for the arrow and beacon position
-void handleFrame(const Frame &f, unsigned long now) {
-  if (state == ST_FINAL_DRIVE || state == ST_AT_BEACON) readArrow(f.arrow);
-  if (state != ST_FIRST_LOOK || now - state_start_ms < LOOK_SETTLE_MS) return;
-  look_packet_seen = true;
-  if (!f.found || f.range_in > MAX_TARGET_DIST_IN) {
-    aligned_frames = valid_look_frames = 0;
-    if (missed_look_frames < 255) missed_look_frames++;
-    return;
-  }
-  missed_look_frames = 0;
-  if (valid_look_frames < 255) valid_look_frames++;
-  look_angle_deg = f.angle_deg;
-  look_range_in = f.range_in;
-  if (fabs(f.angle_deg) <= ALIGN_TOL_DEG) {
-    if (aligned_frames < 255) aligned_frames++;
-  } else aligned_frames = 0;
-  // Use the current stationary reading, not a target averaged across turns.
-  target_valid = false;
-  target_frames = 0;
-  updateTarget(f, now);
+// marker position in the odometry frame, seen from pose p
+void markerWorld(const Pose &p, const Detection &d, float &mx, float &my) {
+  float c = cos(p.phi);
+  float s = sin(p.phi);
+  float cam_x = p.x + CAMERA_X_IN * c - CAMERA_Y_IN * s;
+  float cam_y = p.y + CAMERA_X_IN * s + CAMERA_Y_IN * c;
+  float ray = p.phi + d.angle_deg * DEG2RAD;
+  mx = cam_x + d.range_in * cos(ray);
+  my = cam_y + d.range_in * sin(ray);
 }
-// beacon position from the camera, using where the robot was when the frame was taken
-void updateTarget(const Frame &f, unsigned long now) {
-  if (f.range_in > MAX_TARGET_DIST_IN) return;
-  // camera position at the time of the frame
+// only the last two markers reached can be near the next one (all others are > 5 ft away
+// by the course rules), and older positions carry more odometry drift, so skip them
+bool isVisited(float mx, float my) {
+  byte first = markers_reached > 2 ? markers_reached - 2 : 0;
+  for (byte i = first; i < markers_reached; i++) {
+    float dx = mx - visited_x[i];
+    float dy = my - visited_y[i];
+    if (dx * dx + dy * dy < VISITED_RADIUS_IN * VISITED_RADIUS_IN) return true;
+  }
+  return false;
+}
+// the next marker on the path in this frame. Marker 1: the closest card in range.
+// Later: of the cards within 5 ft of the marker just left (and not one of the last two
+// reached), the one nearest that marker. The rule promises the next card is the only
+// one under 5 ft from it, so this ranks by the rule itself, and a range bias moves
+// every candidate the same way.
+int pickTarget(const Frame &f, const Pose &p) {
+  float max_range = NEXT_MAX_RANGE_IN;
+  if (markers_reached == 0) {
+    max_range = FIRST_MAX_RANGE_IN;
+    if (first_search_laps > 0) max_range *= FIRST_RANGE_RELAX;
+  }
+  int best = -1;
+  float best_d2 = NEXT_MAX_FROM_LAST_IN * NEXT_MAX_FROM_LAST_IN;
+  for (byte k = 0; k < f.count; k++) {
+    if (f.det[k].range_in > max_range) continue;
+    float mx, my;
+    markerWorld(p, f.det[k], mx, my);
+    if (isVisited(mx, my)) continue;
+    if (markers_reached == 0) return k;  // closest first
+    float dx = mx - visited_x[markers_reached - 1];
+    float dy = my - visited_y[markers_reached - 1];
+    float d2 = dx * dx + dy * dy;
+    if (d2 <= best_d2) {
+      best_d2 = d2;
+      best = k;
+    }
+  }
+  return best;
+}
+// arrow votes and card yaw from the marker we are driving to, once it is close
+void countNear(const Frame &f, unsigned long now) {
+  if (!target_valid) return;
   Pose p = poseAt(now, VISION_LATENCY_MS);
-float c = cos(p.phi);
-float s = sin(p.phi);
-float cam_x = p.x + CAMERA_X_IN * c - CAMERA_Y_IN * s;
-float cam_y = p.y + CAMERA_X_IN * s + CAMERA_Y_IN * c;
-  // marker position = camera position + distance along the camera angle
-float ray = p.phi + f.angle_deg * DEG2RAD;
-float mx = cam_x + f.range_in * cos(ray);
-float my = cam_y + f.range_in * sin(ray);
-  // average the new reading into the beacon position
-  target_frames++;
-float alpha = 1.0 / target_frames;
-  if (alpha < TARGET_FILTER_ALPHA) alpha = TARGET_FILTER_ALPHA;
-  if (!target_valid) {
-    target_x = mx;
-    target_y = my;
-    target_valid = true;
-  } else {
-    target_x += alpha * (mx - target_x);
-    target_y += alpha * (my - target_y);
-  }
-}
-// distance left to the stop point
-float distanceLeft() {
-float dx = target_x - robot_x;
-float dy = target_y - robot_y;
-  return sqrt(dx * dx + dy * dy) - STANDOFF_IN;
-}
-// angle from robot heading to the beacon, positive = left
-float headingError() {
-  return wrapAngle(atan2(target_y - robot_y, target_x - robot_x) - robot_phi);
-}
-// picks the arrow after enough matching readings in a row
-void readArrow(byte arrow) {
-  if (arrow != ARROW_LEFT && arrow != ARROW_RIGHT) {
-    arrow_last = ARROW_UNKNOWN;
-    arrow_streak = 0;
+  float near_max = ARROW_NEAR_RANGE_IN;
+  if (REFINE_RANGE_IN > near_max) near_max = REFINE_RANGE_IN;
+  if (YAW_MAX_RANGE_IN > near_max) near_max = YAW_MAX_RANGE_IN;
+  for (byte k = 0; k < f.count; k++) {
+    if (f.det[k].range_in > near_max) break;  // closest first
+    float mx, my;
+    markerWorld(p, f.det[k], mx, my);
+    float dx = mx - target_x;
+    float dy = my - target_y;
+    if (dx * dx + dy * dy > ASSOC_RADIUS_IN * ASSOC_RADIUS_IN) continue;
+    if (f.det[k].range_in <= ARROW_NEAR_RANGE_IN) {
+      if (f.det[k].arrow == ARROW_LEFT && near_left < 255) near_left++;
+      if (f.det[k].arrow == ARROW_RIGHT && near_right < 255) near_right++;
+    }
+    if (f.det[k].yaw_ok && f.det[k].range_in <= YAW_MAX_RANGE_IN && near_yaw_n < 255) {
+      near_yaw_sum += f.det[k].yaw_deg;
+      near_yaw_n++;
+    }
+    if (REFINE_ON_APPROACH && state == ST_DRIVE && f.det[k].range_in <= REFINE_RANGE_IN &&
+        near_pos_n < 255) {
+      near_tx_sum += mx;
+      near_ty_sum += my;
+      near_pos_n++;
+      if (near_pos_n == REFINE_FRAMES || near_pos_n == 2 * REFINE_FRAMES) refineDrive();
+    }
     return;
   }
-  if (arrow == arrow_last) {
-    if (arrow_streak < 255) arrow_streak++;
-  } else {
-    arrow_last = arrow;
-    arrow_streak = 1;
+}
+void handleFrame(const Frame &f, unsigned long now) {
+  if (state == ST_DRIVE || state == ST_AT_MARKER) {
+    countNear(f, now);
+    return;
   }
-  if (arrow_streak >= ARROW_READINGS_NEEDED) {
-    arrow_choice = arrow;
+  if (state != ST_LOOK || now - state_start_ms < LOOK_SETTLE_MS) return;
+  Pose p = poseAt(now, VISION_LATENCY_MS);  // standing still, so this is the current pose
+  int k = pickTarget(f, p);
+  if (k < 0) {
+    if (look_missed < 255) look_missed++;
+    return;
+  }
+  const Detection &d = f.det[k];
+  float mx, my;
+  markerWorld(p, d, mx, my);
+  if (look_seen > 0) {
+    // a different marker than the frames so far: start the average over
+    float dx = mx - look_mx_sum / look_seen;
+    float dy = my - look_my_sum / look_seen;
+    if (dx * dx + dy * dy > ASSOC_RADIUS_IN * ASSOC_RADIUS_IN) {
+      look_seen = 0;
+      look_angle_sum = look_range_sum = look_mx_sum = look_my_sum = 0.0;
+      look_left = look_right = 0;
+    }
+  }
+  look_seen++;
+  look_angle_sum += d.angle_deg;
+  look_range_sum += d.range_in;
+  look_mx_sum += mx;
+  look_my_sum += my;
+  if (d.range_in <= ARROW_FAR_MAX_RANGE_IN) {
+    if (d.arrow == ARROW_LEFT && look_left < 255) look_left++;
+    if (d.arrow == ARROW_RIGHT && look_right < 255) look_right++;
   }
 }
+// move the end of the current drive so the axle stops STANDOFF_IN from the
+// close-up estimate of the marker (the drive stays a straight line)
+void refineDrive() {
+  float tx = near_tx_sum / near_pos_n;
+  float ty = near_ty_sum / near_pos_n;
+  float c = cos(robot_phi);
+  float s = sin(robot_phi);
+  float dx = tx - robot_x;
+  float dy = ty - robot_y;
+  float fwd = dx * c + dy * s;
+  float lat = -dx * s + dy * c;
+  float stop = (fabs(lat) < STANDOFF_IN) ? fwd - sqrt(STANDOFF_IN * STANDOFF_IN - lat * lat) : fwd;
+  if (stop < 0.0) stop = 0.0;
+  float remaining = ((desired_pos[RIGHT_IDX] - actual_pos[RIGHT_IDX]) * WHEEL_RADIUS_IN / RIGHT_TRIM +
+                     (desired_pos[LEFT_IDX] - actual_pos[LEFT_IDX]) * WHEEL_RADIUS_IN / LEFT_TRIM) / 2.0;
+  float change = stop - remaining;
+  Serial.print(F("Re-aim from close range: "));
+  Serial.print(change, 2);
+  Serial.println(F(" in"));
+  if (fabs(change) > REFINE_MAX_CHANGE_IN) return;
+  desired_pos[RIGHT_IDX] += RIGHT_TRIM * change / WHEEL_RADIUS_IN;
+  desired_pos[LEFT_IDX] += LEFT_TRIM * change / WHEEL_RADIUS_IN;
+  target_x = tx;  // better estimate, also used as the visited position
+  target_y = ty;
+}
+// LEFT/RIGHT once the votes agree; on the final call, also weigh the votes from the approach
+byte decideArrow(bool final_call) {
+  int lead = (int)near_left - (int)near_right;
+  if (lead >= ARROW_NEAR_LEAD) return ARROW_LEFT;
+  if (-lead >= ARROW_NEAR_LEAD) return ARROW_RIGHT;
+  if (!final_call) return ARROW_UNKNOWN;
+  int L = 2 * near_left + far_left;
+  int R = 2 * near_right + far_right;
+  if (L >= 3 && L > 2 * R) return ARROW_LEFT;
+  if (R >= 3 && R > 2 * L) return ARROW_RIGHT;
+  return ARROW_UNKNOWN;
+}
+
 // ---------------- State machine ----------------
-// changes state and prints the time and state number
 void setState(State s, unsigned long now) {
   state = s;
   state_start_ms = now;
@@ -694,200 +719,256 @@ void setState(State s, unsigned long now) {
   Serial.print(F(" s  state "));
   Serial.println((int)s);
 }
-// resets everything at the start of a trial
-void startTrial(unsigned long now) {
-  robot_x = 0.0;
-  robot_y = 0.0;
-  robot_phi = 0.0;
+void startRun(unsigned long now) {
+  robot_x = robot_y = robot_phi = 0.0;
   odom_initialized = false;
   pose_count = 0;
   target_valid = false;
-  target_frames = 0;
-  arrow_last = ARROW_UNKNOWN;
-  arrow_streak = 0;
-  arrow_choice = ARROW_UNKNOWN;
-  arrow_guessed = false;
-  look_found = 0;
-  look_missed = 0;
+  markers_reached = 0;
+  search_phase = SP_NONE;
+  search_rot_deg = search_total_deg = 0.0;
+  first_search_laps = 0;
+  alignment_turns = 0;
+  far_left = far_right = near_left = near_right = 0;
+  near_yaw_sum = 0.0;
+  near_yaw_n = 0;
+  Serial.println(F("Pi frames arriving, starting run"));
+  beginLook(now);
+}
+void beginLook(unsigned long now) {
   holdPosition();
-  Serial.println(vision_alive ? F("Pi frames arriving, starting")
-                              : F("No frames from the Pi, starting anyway"));
-  alignment_turns = 0;
-  beginStationaryLook(now);
+  look_seen = look_missed = 0;
+  look_angle_sum = look_range_sum = look_mx_sum = look_my_sum = 0.0;
+  look_left = look_right = 0;
+  setState(ST_LOOK, now);
 }
-// beacon not in view, start turning to find it
-void startSearch(unsigned long now) {
-  Serial.print(F("Search step (deg): "));
-  Serial.println(SEARCH_DIR * SEARCH_STEP_ANGLE, 1);
-  alignment_turns = 0;
-  startTurn(SEARCH_DIR * SEARCH_STEP_ANGLE * DEG2RAD, now);
-  prev_search_phi = robot_phi;
-  setState(ST_SEARCH, now);
+// turn in place; afterwards drive drive_after_in (if > 0) or look again
+void turnFor(float angle_deg, float drive_after_in, unsigned long now) {
+  pending_drive_in = drive_after_in;
+  startTurn(angle_deg * DEG2RAD, now);
+  setState(ST_TURN, now);
 }
-// beacon found, start steering toward it
-void startApproach(unsigned long now) {
-  Serial.print(F("Beacon found: heading error "));
-  Serial.print(headingError() / DEG2RAD, 1);
-  Serial.print(F(" deg, distance to stop point "));
-  Serial.print(distanceLeft(), 1);
-  Serial.println(F(" in"));
-  // keep the current turn rate if coming from the search
-  if (control_mode != CTRL_VELOCITY) {
-    cmd_rho_dot = 0.0;
-    cmd_phi_dot = 0.0;
-  }
-  control_mode = CTRL_VELOCITY;
-  markMoving(now);
-  setState(ST_APPROACH, now);
+void startLegDrive(float dist_in, unsigned long now) {
+  pending_drive_in = 0.0;
+  near_tx_sum = near_ty_sum = 0.0;
+  near_pos_n = 0;
+  Serial.print(F("Drive (in): "));
+  Serial.println(dist_in, 1);
+  startDrive(dist_in, now);
+  setState(ST_DRIVE, now);
 }
-// last few inches on the position controller, the robot keeps rolling into it
-void startFinalDrive(unsigned long now) {
-float d = distanceLeft();
-  if (d < 0.0) d = 0.0;
-  Serial.print(F("Final drive "));
-  Serial.print(d, 2);
-  Serial.println(F(" in"));
-  startDrive(d, now);
-  setState(ST_FINAL_DRIVE, now);
-}
-// stopped at the beacon: finish, turn now, or wait for the arrow
-void arriveAtBeacon(unsigned long now) {
-  Serial.print(F("At beacon, odometry distance to marker "));
-  Serial.print(distanceLeft() + STANDOFF_IN, 1);
-  Serial.println(F(" in"));
-  if (!TURN_AT_BEACON) {
-    finishTrial(now);
-  } else if (arrow_choice != ARROW_UNKNOWN) {
-    startArrowTurn(now);
+// a look found the next marker
+void targetFound(unsigned long now) {
+  float a = look_angle_sum / look_seen;
+  float r = look_range_sum / look_seen;
+  float mx = look_mx_sum / look_seen;
+  float my = look_my_sum / look_seen;
+  // keep the arrow votes only if this is the same marker as the last look
+  if (target_valid) {
+    float dx = mx - target_x;
+    float dy = my - target_y;
+    if (dx * dx + dy * dy > ASSOC_RADIUS_IN * ASSOC_RADIUS_IN) far_left = far_right = 0;
   } else {
-    holdPosition();
-    setState(ST_AT_BEACON, now);
+    far_left = far_right = 0;
+  }
+  far_left = (far_left + look_left > 255) ? 255 : far_left + look_left;
+  far_right = (far_right + look_right > 255) ? 255 : far_right + look_right;
+  target_x = mx;
+  target_y = my;
+  target_valid = true;
+  search_phase = SP_NONE;
+  search_rot_deg = 0.0;
+
+  // marker relative to the axle (the robot turns about the axle, not the camera)
+  float fwd = r * cos(a * DEG2RAD) + CAMERA_X_IN;
+  float lat = r * sin(a * DEG2RAD) + CAMERA_Y_IN;
+  float turn_deg = atan2(lat, fwd) / DEG2RAD;
+  float dist = sqrt(fwd * fwd + lat * lat) - STANDOFF_IN;
+  Serial.print(F("Marker: cam "));
+  Serial.print(a, 1);
+  Serial.print(F(" deg "));
+  Serial.print(r, 1);
+  Serial.print(F(" in, axle turn "));
+  Serial.print(turn_deg, 1);
+  Serial.print(F(" deg, drive "));
+  Serial.print(dist, 1);
+  Serial.print(F(" in, arrow votes L/R "));
+  Serial.print(far_left);
+  Serial.print('/');
+  Serial.println(far_right);
+
+  if (dist <= 0.5) {
+    arriveAtMarker(now);
+  } else if (fabs(turn_deg) <= ALIGN_TOL_DEG || alignment_turns >= MAX_ALIGNMENT_TURNS) {
+    alignment_turns = 0;
+    startLegDrive(dist, now);
+  } else if (fabs(turn_deg) <= SKIP_RELOOK_DEG) {
+    alignment_turns = 0;
+    turnFor(turn_deg, dist, now);
+  } else {
+    alignment_turns++;
+    turnFor(turn_deg, 0.0, now);
   }
 }
-// 90 deg turn toward the arrow, uses ARROW_FALLBACK if no arrow was read
-void startArrowTurn(unsigned long now) {
-  // Never guess the arrow direction: a guessed turn can fail the trial.
-  if (arrow_choice != ARROW_LEFT && arrow_choice != ARROW_RIGHT) {
-    Serial.println(F("Arrow not detected; stopping instead of guessing"));
-    stopWithFault(now);
-    return;
+// a look came up empty
+void targetNotSeen(unsigned long now) {
+  alignment_turns = 0;
+  if (markers_reached > 0 && search_phase == SP_AFTER_ARROW) {
+    search_phase = SP_SWEEP1;
+    Serial.println(F("Not in view after arrow turn, sweep 1"));
+    turnFor(sweep_sign * SWEEP_DEG, 0.0, now);
+  } else if (markers_reached > 0 && search_phase == SP_SWEEP1) {
+    search_phase = SP_SWEEP2;
+    Serial.println(F("Sweep 2"));
+    turnFor(-sweep_sign * 2.0 * SWEEP_DEG, 0.0, now);
+  } else {
+    searchStep(now);
   }
-  arrow_guessed = false;
-  Serial.print(F("Arrow reported: "));
-  Serial.println(arrow_choice == ARROW_LEFT ? F("turn LEFT") : F("turn RIGHT"));
-float turn = ARROW_TURN_DEG * DEG2RAD;
-  startTurn(arrow_choice == ARROW_LEFT ? turn : -turn, now);
-  setState(ST_TURN_90, now);
 }
-// stop after the done with motion
-void finishTrial(unsigned long now) {
-  motorsOff();
-  control_mode = CTRL_OFF;
-  setState(ST_DONE, now);
-  Serial.print(F("DONE. Time since first motion: "));
+void searchStep(unsigned long now) {
+  if (search_rot_deg >= SEARCH_BUDGET_DEG) {
+    if (markers_reached > 0) {
+      Serial.println(F("Full search found nothing in range: end of path"));
+      finishRun(now, false);
+      return;
+    }
+    first_search_laps++;
+    search_rot_deg = 0.0;
+    if (first_search_laps >= FIRST_SEARCH_LAPS) {
+      Serial.println(F("First marker not found"));
+      finishRun(now, true);
+      return;
+    }
+    Serial.println(F("First lap empty, widening range"));
+  }
+  search_phase = SP_SEARCH;
+  search_rot_deg += SEARCH_STEP_DEG;
+  search_total_deg += SEARCH_STEP_DEG;
+  turnFor(SEARCH_DIR * SEARCH_STEP_DEG, 0.0, now);
+}
+void arriveAtMarker(unsigned long now) {
+  if (markers_reached < MAX_MARKERS) {
+    visited_x[markers_reached] = target_x;
+    visited_y[markers_reached] = target_y;
+    reach_ms[markers_reached] = now;
+    markers_reached++;
+  }
+  Serial.print(F("MARKER "));
+  Serial.print(markers_reached);
+  Serial.print(F(" reached, t since first move = "));
   Serial.print(has_moved ? (now - first_move_ms) / 1000.0 : 0.0, 2);
   Serial.println(F(" s"));
-  Serial.print(F("Search rotation (deg): "));
-  Serial.println(fabs(search_turned_rad) / DEG2RAD, 0);
-  Serial.print(F("Odometry x, y, phi(deg): "));
-  Serial.print(robot_x, 2);
-  Serial.print(F(", "));
-  Serial.print(robot_y, 2);
-  Serial.print(F(", "));
-  Serial.println(robot_phi / DEG2RAD, 1);
+  if (!TURN_AT_MARKERS || markers_reached >= MAX_MARKERS) {
+    finishRun(now, false);
+    return;
+  }
+  holdPosition();
+  setState(ST_AT_MARKER, now);
 }
-// advances through the states in state machine, called every 10 ms
-void runStateMachine(unsigned long now, bool move_finished, float dt) {
-  if (move_finished && move_failed) {
-    stopWithFault(now);
+void startArrowTurn(byte dir, unsigned long now) {
+  bool guessed = (dir == ARROW_UNKNOWN);
+  Serial.print(F("Arrow votes near L/R "));
+  Serial.print(near_left);
+  Serial.print('/');
+  Serial.print(near_right);
+  Serial.print(F(" far L/R "));
+  Serial.print(far_left);
+  Serial.print('/');
+  Serial.println(far_right);
+  if (guessed && STOP_IF_NO_ARROW) {
+    Serial.println(F("No arrow: treating this as the last marker"));
+    finishRun(now, false);
+    return;
+  }
+  if (guessed) dir = ARROW_FALLBACK;
+  Serial.print(guessed ? F("NO ARROW, fallback ") : F("Arrow "));
+  Serial.println(dir == ARROW_LEFT ? F("LEFT") : F("RIGHT"));
+  // The arrow is relative to the card, and the robot rarely arrives square to it.
+  // Card yaw = how far the card's facing is from our heading, so add it to the turn.
+  float turn = (dir == ARROW_LEFT) ? ARROW_TURN_DEG : -ARROW_TURN_DEG;
+  float yaw_used = 0.0;
+  if (USE_CARD_YAW && near_yaw_n >= YAW_MIN_FRAMES) {
+    float yaw = near_yaw_sum / near_yaw_n;
+    Serial.print(F("Card yaw (deg): "));
+    Serial.println(yaw, 1);
+    if (fabs(yaw) <= YAW_MAX_CORR_DEG) yaw_used = yaw;
+  }
+  turn += yaw_used;
+  // after a left turn the marker we just left is on our right, so peek right first
+  sweep_sign = (dir == ARROW_LEFT) ? -1 : 1;
+  search_phase = SP_AFTER_ARROW;
+  search_rot_deg = 0.0;
+  alignment_turns = 0;
+  target_valid = false;
+  far_left = far_right = near_left = near_right = 0;
+  near_yaw_sum = 0.0;
+  near_yaw_n = 0;
+  turnFor(turn, 0.0, now);
+}
+void finishRun(unsigned long now, bool fault) {
+  motorsOff();
+  control_mode = CTRL_OFF;
+  setState(fault ? ST_FAULT : ST_DONE, now);
+  Serial.println(fault ? F("FAULT: stopped, reset to retry") : F("DONE"));
+  Serial.print(F("Markers reached: "));
+  Serial.println(markers_reached);
+  for (byte i = 0; i < markers_reached; i++) {
+    Serial.print(F("  marker "));
+    Serial.print(i + 1);
+    Serial.print(F(" at "));
+    Serial.print(has_moved ? (reach_ms[i] - first_move_ms) / 1000.0 : 0.0, 2);
+    Serial.println(F(" s"));
+  }
+  Serial.print(F("Search rotation (deg): "));
+  Serial.println(search_total_deg, 0);
+  Serial.print(F("Bad I2C packets: "));
+  Serial.println(rx_bad);
+}
+void runStateMachine(unsigned long now, bool move_finished) {
+  if (move_finished && move_failed && FAULT_ON_MOVE_TIMEOUT) {
+    finishRun(now, true);
     return;
   }
   switch (state) {
     case ST_STARTUP:
-      // wait for the Pi to start sending frames
-      if (vision_alive) {
-        startTrial(now);
-     }
+      if (vision_alive) startRun(now);
       break;
-    case ST_FIRST_LOOK: {
-      unsigned long elapsed = now - state_start_ms;
-      if (aligned_frames >= ALIGN_FRAMES && target_valid) {
-        Serial.print(F("Aligned. Camera range (in): "));
-        Serial.println(look_range_in, 2);
-        // With camera centered, range + camera offset gives axle-to-marker range.
-        float distance = look_range_in + CAMERA_X_IN - STANDOFF_IN;
-        if (distance <= 0.0) arriveAtBeacon(now);
-        else {
-          Serial.print(F("Straight drive (in): "));
-          Serial.println(distance, 2);
-          startDrive(distance, now);
-          setState(ST_FINAL_DRIVE, now);
-        }
-      } else if (valid_look_frames >= ALIGN_FRAMES &&
-                 fabs(look_angle_deg) > ALIGN_TOL_DEG) {
-        if (alignment_turns >= MAX_ALIGNMENT_TURNS) {
-          Serial.println(F("Alignment did not converge"));
-          stopWithFault(now);
-          break;
-        }
-        alignment_turns++;
-        Serial.print(F("Camera alignment turn (deg): "));
-        Serial.println(look_angle_deg, 2);
-        startTurn(look_angle_deg * DEG2RAD, now);
-        setState(ST_ALIGN, now);
-      } else if (missed_look_frames >= FIRST_NOT_FOUND_LIMIT) {
-        startSearch(now);
-      } else if (elapsed >= LOOK_SETTLE_MS + LOOK_TIMEOUT_MS) {
-        if (!look_packet_seen) {
-          Serial.println(F("No fresh Pi packets during stationary look"));
-          stopWithFault(now);
-        } else startSearch(now);
+    case ST_LOOK:
+      if (look_seen >= LOOK_FRAMES ||
+          (look_seen >= 2 && look_seen + look_missed >= LOOK_MAX_FRAMES)) {
+        targetFound(now);
+      } else if (look_seen + look_missed >= LOOK_MAX_FRAMES) {
+        targetNotSeen(now);
+      } else if (now - last_packet_ms > NO_PACKET_WARN_MS && now - last_warn_ms > NO_PACKET_WARN_MS) {
+        last_warn_ms = now;
+        Serial.println(F("Waiting: no packets from the Pi"));
+      }
+      break;
+    case ST_TURN:
+      if (move_finished) {
+        if (pending_drive_in > 0.0) startLegDrive(pending_drive_in, now);
+        else beginLook(now);
+      }
+      break;
+    case ST_DRIVE:
+      if (move_finished) arriveAtMarker(now);
+      break;
+    case ST_AT_MARKER: {
+      byte dir = decideArrow(false);
+      bool yaw_ready = !USE_CARD_YAW || near_yaw_n >= YAW_MIN_FRAMES;
+      if (dir != ARROW_UNKNOWN && yaw_ready) {
+        startArrowTurn(dir, now);
+      } else if (now - state_start_ms >= ARROW_LOOK_TIMEOUT_MS) {
+        startArrowTurn(decideArrow(true), now);
       }
       break;
     }
-    case ST_SEARCH:
-      search_turned_rad += wrapAngle(robot_phi - prev_search_phi);
-      prev_search_phi = robot_phi;
-      if (move_finished) {
-        if (fabs(search_turned_rad) >= MAX_SEARCH_ROTATION_DEG * DEG2RAD) {
-          Serial.println(F("Beacon not found after one full search rotation"));
-          stopWithFault(now);
-        } else {
-          beginStationaryLook(now);
-        }
-      }
-      break;
-    case ST_ALIGN:
-      if (move_finished) beginStationaryLook(now);
-      break;
-    case ST_APPROACH:
-      // Legacy state: all new approaches begin with a stationary alignment check.
-      beginStationaryLook(now);
-      break;
-    case ST_FAULT:
-      break;
-
-    case ST_FINAL_DRIVE:
-      // wait for the position move to finish
-      if (move_finished) arriveAtBeacon(now);
-      break;
-    case ST_AT_BEACON:
-      // Turn only after a stable arrow reading. Do not guess if vision fails.
-      if (arrow_choice == ARROW_LEFT || arrow_choice == ARROW_RIGHT) {
-        startArrowTurn(now);
-      } else if (now - state_start_ms >= ARROW_LOOK_TIMEOUT_MS) {
-        Serial.println(F("Arrow read timed out"));
-        stopWithFault(now);
-      }
-      break;
-    case ST_TURN_90:
-      // wait for the turn to finish
-      if (move_finished) finishTrial(now);
-      break;
     case ST_DONE:
+    case ST_FAULT:
       break;
   }
 }
+
 void setup() {
   pinMode(enablePin, OUTPUT);
   pinMode(signPin[0], OUTPUT);
@@ -899,9 +980,7 @@ void setup() {
   digitalWrite(signPin[1], HIGH);
   analogWrite(pwmPin[0], 0);
   analogWrite(pwmPin[1], 0);
-  // establish 115200 baud rate
   Serial.begin(115200);
-  // establish I2C communication with Raspberry Pi
   Wire.begin(ARD_ADDR);
   Wire.onReceive(receiveEvent);
   pinMode(Apin, INPUT_PULLUP);
@@ -910,42 +989,30 @@ void setup() {
   pinMode(Dpin, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(Apin), encoder1ISR, CHANGE);
   attachInterrupt(digitalPinToInterrupt(Cpin), encoder2ISR, CHANGE);
-  // Establish initial speed measurement baseline
   prev_pos1_counts = wheelCounts(0);
   prev_pos2_counts = wheelCounts(1);
   last_time_ms = millis();
   trial_start_ms = last_time_ms;
   state_start_ms = last_time_ms;
-  Serial.print(F("Demo 2: "));
-  Serial.print(TURN_AT_BEACON ? F("stop + arrow turn") : F("stop at beacon"));
-  Serial.print(F(", search "));
-  Serial.println(SEARCH_DIR > 0 ? F("CCW (left)") : F("CW (right)"));
+  Serial.println(F("Final demo: waiting for the Pi"));
 }
 void loop() {
-unsigned long now = millis();
-  // 10 ms control period
-  if (now - last_time_ms < SAMPLE_MS) {
-    return;
-  }
-float dt = (now - last_time_ms) / 1000.0;
+  unsigned long now = millis();
+  if (now - last_time_ms < SAMPLE_MS) return;
+  float dt = (now - last_time_ms) / 1000.0;
   last_time_ms = now;
-  // Read encoder positions and estimate robot pose
   readWheels(dt);
   updateOdometry();
   recordPose(now);
-  // Check for new target from Raspberry Pi
   Frame f;
   if (pollFrame(f)) {
     vision_alive = true;
+    last_packet_ms = now;
     handleFrame(f, now);
   }
-  // Update the navigation command
-bool move_finished = updateMoveStatus(now);
-  runStateMachine(now, move_finished, dt);
-  // Run whichever controller is active
-  if (control_mode == CTRL_VELOCITY) {
-    runVelocityControl(dt);
-  } else if (control_mode == CTRL_POSITION) {
+  bool move_finished = updateMoveStatus(now);
+  runStateMachine(now, move_finished);
+  if (control_mode == CTRL_POSITION) {
     runPositionControl(dt);
   } else {
     motorsOff();

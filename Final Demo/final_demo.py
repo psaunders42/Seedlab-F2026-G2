@@ -407,6 +407,40 @@ def lcd_thread(lcd_queue, bus_lock):
         print("LCD thread error:", exc)
 
 
+def arduino_serial_thread(port, log_path, serial_module=None):
+    """Show the Arduino's Serial Monitor output in this terminal and save it to a file.
+
+    The Uno's USB cable goes to the Pi, so its Serial output arrives here. Opening the
+    port resets the Arduino; that is fine because it then waits for the first packet.
+    """
+    try:
+        serial = serial_module
+        if serial is None:
+            import serial  # pyserial: sudo apt install python3-serial
+        ser = serial.Serial(port, 115200, timeout=1)
+    except ImportError:
+        print("Arduino log off: pyserial missing (sudo apt install python3-serial)")
+        return
+    except Exception as exc:
+        print(f"Arduino log off: could not open {port}: {exc}")
+        return
+    print(f"Arduino log: reading {port}, saving to {log_path}")
+    with open(log_path, "a") as log:
+        log.write(f"--- run started {time.strftime('%Y-%m-%d %H:%M:%S')} ---\n")
+        while True:
+            try:
+                line = ser.readline()
+            except Exception as exc:
+                print("Arduino log stopped:", exc)
+                return
+            if not line:
+                continue
+            text = line.decode(errors="replace").rstrip()
+            print("ARDUINO:", text)
+            log.write(text + "\n")
+            log.flush()
+
+
 def lcd_push(lcd_queue, item):
     try:
         lcd_queue.put_nowait(item)
@@ -452,11 +486,19 @@ def parse_args():
     p.add_argument("--no-i2c", action="store_true", help="do not talk to the Arduino")
     p.add_argument("--no-lcd", action="store_true")
     p.add_argument("--log", help="CSV file: one row per processed frame")
+    p.add_argument("--arduino-port", default="/dev/ttyACM0",
+                   help="Arduino USB port to read its Serial output from ('none' to skip)")
+    p.add_argument("--arduino-log", default="arduino_log.txt",
+                   help="file that keeps the Arduino's Serial output")
     return p.parse_args()
 
 
 def main():
     args = parse_args()
+    if args.arduino_port.lower() != "none":
+        # start first: opening the port resets the Arduino, which then waits for the Pi
+        threading.Thread(target=arduino_serial_thread,
+                         args=(args.arduino_port, args.arduino_log), daemon=True).start()
     with open(args.calibration, "rb") as f:
         camera_matrix, dist_coeffs = pickle.load(f)
     detect = make_detector()

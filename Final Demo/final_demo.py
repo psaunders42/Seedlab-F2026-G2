@@ -50,6 +50,7 @@ PACKET_DATA_LEN = 2 + BYTES_PER_MARKER * MAX_REPORTED
 YAW_UNKNOWN = -128
 MAX_RANGE_IN = 240.0        # drop detections reported farther than this (bad corners)
 SEND_MIN_PERIOD_S = 0.03    # send every processed frame, but no faster than ~33 Hz
+PREVIEW_PERIOD_S = 0.1      # redraw the preview window at most 10 times a second
 
 # ---------------- Arrow reading ----------------
 ARROW_NONE, ARROW_LEFT, ARROW_RIGHT = 0, 1, 2
@@ -327,19 +328,35 @@ class LatestFrameCamera:
 
 
 class ArduinoLink:
-    """I2C writes to the Arduino. With enabled=False it only counts packets."""
+    """I2C writes to the Arduino on a background thread.
+
+    send() only hands over the newest packet and returns at once, so the camera
+    loop never waits on the I2C bus (the LCD shares that bus and is slow to write).
+    If a newer packet arrives before the last one went out, the old one is dropped.
+    With enabled=False nothing is sent.
+    """
 
     def __init__(self, enabled=True, bus_lock=None):
         self.bus = None
         self.lock = bus_lock or threading.Lock()
         self.errors = 0
+        self._pending = None
+        self._cond = threading.Condition()
+        self._running = True
         if enabled:
             from smbus import SMBus  # imported here so tests run off the Pi
             self.bus = SMBus(1)
+            self._thread = threading.Thread(target=self._run, daemon=True)
+            self._thread.start()
 
     def send(self, data):
         if self.bus is None:
             return
+        with self._cond:
+            self._pending = list(data)
+            self._cond.notify()
+
+    def _write(self, data):
         try:
             with self.lock:
                 self.bus.write_i2c_block_data(ARD_ADDR, CMD_FRAME, data)
@@ -348,9 +365,24 @@ class ArduinoLink:
             if self.errors % 20 == 1:
                 print("I2C write failed:", exc)
 
-    def close(self):
-        if self.bus is not None:
-            self.bus.close()
+    def _run(self):
+        while self._running:
+            with self._cond:
+                self._cond.wait_for(lambda: self._pending is not None or not self._running, 0.5)
+                data, self._pending = self._pending, None
+            if data is not None:
+                self._write(data)
+
+    def close(self, final=None):
+        if self.bus is None:
+            return
+        self._running = False
+        with self._cond:
+            self._cond.notify()
+        self._thread.join(timeout=1.0)
+        if final is not None:
+            self._write(final)
+        self.bus.close()
 
 
 def lcd_thread(lcd_queue, bus_lock):
@@ -362,10 +394,15 @@ def lcd_thread(lcd_queue, bus_lock):
             lcd = character_lcd.Character_LCD_RGB_I2C(board.I2C(), 16, 2)
             lcd.clear()
             lcd.color = [0, 0, 100]
+        shown = None
         while True:
             line1, line2 = lcd_queue.get()
+            text = line1.ljust(16)[:16] + "\n" + line2.ljust(16)[:16]
+            if text == shown:
+                continue  # each LCD write is dozens of slow I2C transfers; skip repeats
             with bus_lock:
-                lcd.message = line1.ljust(16)[:16] + "\n" + line2.ljust(16)[:16]
+                lcd.message = text
+            shown = text
     except Exception as exc:  # the robot can run without the LCD
         print("LCD thread error:", exc)
 
@@ -409,7 +446,9 @@ def parse_args():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--camera", default="/dev/video0")
     p.add_argument("--calibration", default=CALIBRATION_FILE)
-    p.add_argument("--headless", action="store_true", help="no preview window (faster)")
+    p.add_argument("--headless", action="store_true", help="no preview window (fastest)")
+    p.add_argument("--preview-scale", type=float, default=0.5,
+                   help="preview window size (1.0 = full 1280x720, slow over VNC)")
     p.add_argument("--no-i2c", action="store_true", help="do not talk to the Arduino")
     p.add_argument("--no-lcd", action="store_true")
     p.add_argument("--log", help="CSV file: one row per processed frame")
@@ -445,13 +484,15 @@ def main():
 
         frame_seq = 0
         packet_seq = 0
-        last_send = last_print = last_lcd = 0.0
+        last_send = last_print = last_lcd = last_preview = 0.0
+        detect_ms = 0.0
         fps, fps_count, fps_t0 = 0.0, 0, time.monotonic()
         while True:
             frame_seq, stamp, frame = camera.read(frame_seq)
             t0 = time.monotonic()
             detections = find_markers(frame, detect, camera_matrix, dist_coeffs)
             now = time.monotonic()
+            detect_ms = 0.9 * detect_ms + 0.1 * (now - t0) * 1000
 
             if now - last_send >= SEND_MIN_PERIOD_S:
                 last_send = now
@@ -478,13 +519,13 @@ def main():
                 last_print = now
                 if detections:
                     d = detections[0]
-                    print(f"{fps:4.1f} fps  n={len(detections)}  closest: "
+                    print(f"{fps:4.1f} fps ({detect_ms:.0f} ms detect)  n={len(detections)}  closest: "
                           f"{d.angle_deg:+6.2f} deg  {d.range_in:6.2f} in  "
                           f"arrow={ARROW_NAMES[d.arrow]}")
                 else:
-                    print(f"{fps:4.1f} fps  no marker")
+                    print(f"{fps:4.1f} fps ({detect_ms:.0f} ms detect)  no marker")
 
-            if not args.no_lcd and now - last_lcd >= 0.25:
+            if not args.no_lcd and now - last_lcd >= 0.5:
                 last_lcd = now
                 if detections:
                     d = detections[0]
@@ -493,8 +534,13 @@ def main():
                 else:
                     lcd_push(lcd_queue, ("No marker", "Searching..."))
 
-            if not args.headless:
-                cv2.imshow("Final demo", draw_overlay(frame, detections, camera_matrix, fps))
+            if not args.headless and now - last_preview >= PREVIEW_PERIOD_S:
+                last_preview = now
+                view = draw_overlay(frame, detections, camera_matrix, fps)
+                if args.preview_scale != 1.0:
+                    view = cv2.resize(view, None, fx=args.preview_scale, fy=args.preview_scale,
+                                      interpolation=cv2.INTER_AREA)
+                cv2.imshow("Final demo", view)
                 if cv2.waitKey(1) & 0xFF == ord("q"):
                     break
     except KeyboardInterrupt:
@@ -502,8 +548,7 @@ def main():
     finally:
         camera.close()
         if link is not None:
-            link.send(build_packet(0, []))  # leave the Arduino with "nothing seen"
-            link.close()
+            link.close(final=build_packet(0, []))  # leave the Arduino with "nothing seen"
         if log_file is not None:
             log_file.close()
         cv2.destroyAllWindows()

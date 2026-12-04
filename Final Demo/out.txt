@@ -1,0 +1,426 @@
+Python 3.11.2 (main, Oct  7 2026, 12:35:07) [GCC 12.2.0] on linux
+Type "help", "copyright", "credits" or "license()" for more information.
+
+========== RESTART: /home/seedlab/Desktop/FinalDemo/final_demo (3).py ==========
+Arduino log: reading /dev/ttyACM0, saving to arduino_log.txt
+ARDUINO: the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+Camera: (1280, 720)
+ARDUINO: Final demo: waiting for the Pi
+ 0.0 fps (7 ms detect)  no marker
+ARDUINO: Pi frames arriving, starting run
+ARDUINO: t=1.38 s  state 1
+ 0.0 fps (17 ms detect)  no marker
+ 6.1 fps (36 ms detect)  no marker
+ 6.1 fps (49 ms detect)  no marker
+ 7.5 fps (57 ms detect)  no marker
+ 7.5 fps (60 ms detect)  no marker
+ARDUINO: Look found nothing: 12 packets from the Pi, 0 with a marker
+ARDUINO: t=4.29 s  state 2
+ 7.9 fps (56 ms detect)  no marker
+ 7.9 fps (49 ms detect)  no marker
+ 7.3 fps (48 ms detect)  no marker
+ 7.3 fps (47 ms detect)  no marker
+ARDUINO: t=6.61 s  state 1
+ 7.5 fps (49 ms detect)  no marker
+ 7.5 fps (57 ms detect)  no marker
+ 7.4 fps (64 ms detect)  no marker
+ 7.4 fps (67 ms detect)  no marker
+ARDUINO: Look found nothing: 12 packets from the Pi, 0 with a marker
+ARDUINO: t=8.47 s  state 2
+ 7.7 fps (60 ms detect)  no marker
+ 7.7 fps (49 ms detect)  no marker
+ 7.5 fps (41 ms detect)  no marker
+ARDUINO: t=10.45 s  state 1
+ 7.5 fps (38 ms detect)  no marker
+ 7.4 fps (38 ms detect)  n=1  closest: +17.98 deg   55.06 in  arrow=-
+ 7.4 fps (34 ms detect)  no marker
+ 7.3 fps (39 ms detect)  n=1  closest: +17.65 deg   59.59 in  arrow=-
+ 7.3 fps (45 ms detect)  n=1  closest: +17.65 deg   59.47 in  arrow=-
+ 7.4 fps (48 ms detect)  n=1  closest: +17.65 deg   59.68 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (55 ms detect)  n=1  closest: +17.65 deg   59.65 in  arrow=-
+ 7.4 fps (58 ms detect)  n=1  closest: +17.65 deg   59.59 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (61 ms detect)  n=1  closest: +17.64 deg   59.57 in  arrow=-
+ 7.2 fps (68 ms detect)  n=1  closest: +17.64 deg   59.37 in  arrow=-
+ARDUINO: Marker: cam 17.7 deg 57.9 in, axle turn 16.8 deg, drive 48.0 in, arrow votes L/R 1/0
+ARDUINO: t=15.61 s  state 2
+ 7.2 fps (68 ms detect)  no marker
+ 8.5 fps (54 ms detect)  no marker
+ARDUINO: t=16.82 s  state 1
+ 8.5 fps (54 ms detect)  n=1  closest:  +1.86 deg   61.75 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi 9.7 fps (57 ms detect)  n=1  closest:  +1.85 deg   59.03 in  arrow=-
+
+ 9.7 fps (59 ms detect)  n=1  closest:  +1.85 deg   59.09 in  arrow=LEFT
+ARDUINO: Waiting: no packets from the Pi
+ 9.7 fps (64 ms detect)  n=1  closest:  +1.85 deg   59.02 in  arrow=-
+ 9.7 fps (67 ms detect)  n=1  closest:  +1.84 deg   59.31 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi 8.9 fps (68 ms detect)  n=1  closest:  +1.84 deg   59.00 in  arrow=-
+
+ 8.9 fps (65 ms detect)  n=1  closest:  +1.84 deg   58.66 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 9.2 fps (69 ms detect)  n=1  closest:  +1.84 deg   58.78 in  arrow=-
+ 9.2 fps (65 ms detect)  n=1  closest:  +1.84 deg   58.97 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+10.1 fps (66 ms detect)  n=1  closest:  +1.84 deg   58.75 in  arrow=-
+ARDUINO: Marker: cam 1.8 deg 59.0 in, axle turn 1.7 deg, drive 49.2 in, arrow votes L/R 1/0
+ARDUINO: Drive (in): 49.2
+ARDUINO: t=22.03 s  state 3
+10.1 fps (67 ms detect)  no marker
+ 9.8 fps (54 ms detect)  n=1  closest:  +1.43 deg   58.05 in  arrow=LEFT
+ 9.8 fps (49 ms detect)  n=1  closest:  +1.50 deg   52.33 in  arrow=LEFT
+10.4 fps (45 ms detect)  no marker
+10.4 fps (40 ms detect)  no marker
+10.0 fps (41 ms detect)  no marker
+10.0 fps (38 ms detect)  no marker
+10.0 fps (36 ms detect)  no marker
+10.3 fps (33 ms detect)  no marker
+10.3 fps (32 ms detect)  no marker
+ARDUINO: Re-aim from close range: -0.45 in
+ 9.8 fps (37 ms detect)  no markerI2C write failed:
+ [Errno 121] Remote I/O error
+ 9.8 fps (38 ms detect)  n=1  closest:  +0.30 deg   18.84 in  arrow=LEFT
+10.1 fps (37 ms detect)  n=1  closest:  +0.06 deg   17.65 in  arrow=LEFT
+10.1 fps (38 ms detect)  no marker
+12.9 fps (37 ms detect)  no marker
+ARDUINO: MARKER 1 reached, t since first move = 26.38 s
+12.9 fps (38 ms detect)  no markerARDUINO:
+ t=30.67 s  state 4
+12.4 fps (42 ms detect)  no marker
+ARDUINO: Arrow votes near L/R 4/0 far L/R 1/0
+ARDUINO: Arrow LEFT12.4 fps (47 ms detect)  no marker
+
+ARDUINO: t=31.67 s  state 2
+I2C write failed: 12.6 fps (42 ms detect)  no marker[Errno 5] Input/output error
+
+12.6 fps (34 ms detect)  no marker
+11.3 fps (31 ms detect)  no marker
+11.3 fps (30 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+ 9.9 fps (29 ms detect)  no marker
+ 9.9 fps (26 ms detect)  no marker
+10.0 fps (26 ms detect)  no marker
+10.0 fps (25 ms detect)  no marker
+ARDUINO: t=36.40 s  state 1
+ARDUINO:I2C write failed:  Waiting: no packets from the Pi[Errno 5] Input/output error
+
+ 7.9 fps (32 ms detect)  n=1  closest:  -2.45 deg   55.77 in  arrow=LEFT
+ 7.9 fps (40 ms detect)  n=1  closest:  -2.45 deg   55.74 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (42 ms detect)  n=1  closest:  -2.45 deg   55.75 in  arrow=-
+ 7.5 fps (45 ms detect)  n=1  closest:  -2.45 deg   55.68 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (48 ms detect)  n=1  closest:  -2.45 deg   55.70 in  arrow=-
+ 7.5 fps (48 ms detect)  n=1  closest:  -2.45 deg   55.73 in  arrow=LEFT
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (52 ms detect)  n=1  closest:  -2.45 deg   55.67 in  arrow=-
+ 7.5 fps (51 ms detect)  n=1  closest:  -2.45 deg   55.73 in  arrow=LEFT
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (54 ms detect)  n=1  closest:  -2.45 deg   55.81 in  arrow=LEFT
+ARDUINO:  7.5 fps (57 ms detect)  n=1  closest:  -2.45 deg   55.75 in  arrow=-Waiting: no packets from the Pi
+
+ 7.5 fps (57 ms detect)  n=1  closest:  -2.45 deg   55.67 in  arrow=LEFT
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (60 ms detect)  n=1  closest:  -2.45 deg   55.76 in  arrow=LEFT
+ 7.6 fps (57 ms detect)  n=1  closest:  -2.46 deg   55.89 in  arrow=LEFT
+ARDUINO: Waiting: no packets from the Pi
+ 7.6 fps (55 ms detect)  n=1  closest:  -2.45 deg   55.81 in  arrow=-
+ 7.4 fps (53 ms detect)  n=1  closest:  -2.45 deg   55.83 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (53 ms detect)  n=1  closest:  -2.45 deg   55.95 in  arrow=-
+ 7.5 fps (53 ms detect)  n=1  closest:  -2.45 deg   55.84 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (54 ms detect)  n=1  closest:  -2.45 deg   55.79 in  arrow=-
+ 7.4 fps (55 ms detect)  n=1  closest:  -2.45 deg   55.82 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (54 ms detect)  n=1  closest:  -2.45 deg   55.86 in  arrow=LEFTI2C write failed:
+ [Errno 5] Input/output error
+ 7.6 fps (55 ms detect)  n=1  closest:  -2.46 deg   55.91 in  arrow=-ARDUINO:
+ Waiting: no packets from the Pi
+ 7.6 fps (55 ms detect)  n=1  closest:  -2.45 deg   56.08 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (55 ms detect)  n=1  closest:  -2.46 deg   55.86 in  arrow=-
+ 7.5 fps (53 ms detect)  n=1  closest:  -2.46 deg   55.95 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (56 ms detect)  n=1  closest:  -2.46 deg   55.89 in  arrow=-
+ 7.5 fps (54 ms detect)  n=1  closest:  -2.46 deg   55.89 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (59 ms detect)  n=1  closest:  -2.45 deg   55.97 in  arrow=-
+ 7.4 fps (56 ms detect)  n=1  closest:  -2.45 deg   56.04 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.3 fps (60 ms detect)  n=1  closest:  -2.46 deg   56.04 in  arrow=-
+ 7.3 fps (55 ms detect)  n=1  closest:  -2.46 deg   55.99 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.7 fps (54 ms detect)  n=1  closest:  -2.45 deg   56.05 in  arrow=-
+I2C write failed: 7.7 fps (52 ms detect)  n=1  closest:  -2.46 deg   55.91 in  arrow=- ARDUINO:
+[Errno 5] Input/output error 
+Waiting: no packets from the Pi
+ 7.0 fps (56 ms detect)  n=1  closest:  -2.46 deg   56.04 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.0 fps (58 ms detect)  n=1  closest:  -2.45 deg   56.07 in  arrow=-
+ 7.7 fps (66 ms detect)  n=1  closest:  -2.46 deg   55.96 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.7 fps (65 ms detect)  n=1  closest:  -2.46 deg   55.87 in  arrow=-
+ 7.4 fps (73 ms detect)  n=1  closest:  -2.46 deg   56.01 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (73 ms detect)  n=1  closest:  -2.46 deg   56.03 in  arrow=-
+ 7.5 fps (69 ms detect)  n=1  closest:  -2.45 deg   56.08 in  arrow=-ARDUINO:
+  4.1 fps (73 ms detect)  n=1  closest:  -2.45 deg   56.03 in  arrow=-Waiting: no packets from the Pi
+
+ARDUINO: 0.6 fps (75 ms detect)  n=1  closest:  -2.46 deg   56.07 in  arrow=- 
+Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ 0.6 fps (76 ms detect)  n=1  closest:  -2.46 deg   56.03 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.6 fps (70 ms detect)  n=1  closest:  -2.46 deg   56.06 in  arrow=-
+ 7.6 fps (65 ms detect)  n=1  closest:  -2.46 deg   55.98 in  arrow=-ARDUINO:
+ Waiting: no packets from the Pi 5.4 fps (68 ms detect)  n=1  closest:  -2.46 deg   56.09 in  arrow=-
+
+ARDUINO: 5.4 fps (72 ms detect)  n=1  closest:  -2.45 deg   56.02 in  arrow=- 
+Waiting: no packets from the Pi 1.5 fps (71 ms detect)  n=1  closest:  -2.45 deg   56.07 in  arrow=-
+
+ARDUINO: 0.6 fps (74 ms detect)  n=1  closest:  -2.45 deg   56.12 in  arrow=- 
+Waiting: no packets from the Pi 0.8 fps (76 ms detect)  n=1  closest:  -2.46 deg   56.11 in  arrow=-
+
+ARDUINO: Waiting: no packets from the Pi 0.8 fps (77 ms detect)  n=1  closest:  -2.46 deg   56.06 in  arrow=-
+
+ARDUINO: Waiting: no packets from the Pi 3.7 fps (79 ms detect)  n=1  closest:  -2.46 deg   55.99 in  arrow=-
+
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: 3.7 fps (81 ms detect)  n=1  closest:  -2.45 deg   55.99 in  arrow=- 
+Waiting: no packets from the Pi
+ 6.5 fps (74 ms detect)  n=1  closest:  -2.46 deg   55.95 in  arrow=-
+I2C write failed: [Errno 5] Input/output error
+ARDUINO: Waiting: no packets from the Pi
+ 6.5 fps (64 ms detect)  n=1  closest:  -2.46 deg   55.96 in  arrow=-
+ 7.6 fps (55 ms detect)  n=1  closest:  -2.46 deg   55.93 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.6 fps (52 ms detect)  n=1  closest:  -2.46 deg   56.02 in  arrow=-
+ 7.4 fps (49 ms detect)  n=1  closest:  -2.45 deg   55.95 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (51 ms detect)  n=1  closest:  -2.46 deg   55.90 in  arrow=-
+ 7.5 fps (49 ms detect)  n=1  closest:  -2.46 deg   55.97 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (50 ms detect)  n=1  closest:  -2.46 deg   55.97 in  arrow=-
+ 7.4 fps (50 ms detect)  n=1  closest:  -2.46 deg   55.92 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (51 ms detect)  n=1  closest:  -2.46 deg   55.89 in  arrow=-
+ 7.3 fps (57 ms detect)  n=1  closest:  -2.46 deg   55.92 in  arrow=-ARDUINO:
+ Waiting: no packets from the Pi
+ 7.3 fps (56 ms detect)  n=1  closest:  -2.46 deg   55.85 in  arrow=-
+I2C write failed: [Errno 5] Input/output error
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (55 ms detect)  n=1  closest:  -2.46 deg   55.85 in  arrow=-
+ 7.4 fps (59 ms detect)  n=1  closest:  -2.46 deg   55.93 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.7 fps (56 ms detect)  n=1  closest:  -2.46 deg   55.97 in  arrow=-
+ 7.7 fps (58 ms detect)  n=1  closest:  -2.46 deg   55.96 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (56 ms detect)  n=1  closest:  -2.46 deg   55.93 in  arrow=-
+ 7.5 fps (55 ms detect)  n=1  closest:  -2.46 deg   55.92 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (57 ms detect)  n=1  closest:  -2.46 deg   55.91 in  arrow=-
+ 7.4 fps (57 ms detect)  n=1  closest:  -2.46 deg   55.88 in  arrow=-
+I2C write failed: [Errno 5] Input/output error
+ARDUINO: Waiting: no packets from the Pi
+ 7.7 fps (57 ms detect)  n=1  closest:  -2.46 deg   55.83 in  arrow=-
+ 7.7 fps (55 ms detect)  n=1  closest:  -2.46 deg   55.85 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (53 ms detect)  n=1  closest:  -2.46 deg   55.78 in  arrow=-
+ 7.5 fps (55 ms detect)  n=1  closest:  -2.46 deg   55.88 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (58 ms detect)  n=1  closest:  -2.46 deg   55.87 in  arrow=-
+ 7.4 fps (58 ms detect)  n=1  closest:  -2.46 deg   55.83 in  arrow=-ARDUINO:
+ Waiting: no packets from the Pi
+ 7.4 fps (58 ms detect)  n=1  closest:  -2.46 deg   55.86 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (62 ms detect)  n=1  closest:  -2.46 deg   55.87 in  arrow=-
+ 7.5 fps (60 ms detect)  n=1  closest:  -2.46 deg   55.88 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (63 ms detect)  n=1  closest:  -2.46 deg   55.89 in  arrow=-
+ 7.5 fps (58 ms detect)  n=1  closest:  -2.46 deg   55.95 in  arrow=-I2C write failed:
+ [Errno 5] Input/output error
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ 0.4 fps (58 ms detect)  n=1  closest:  -2.46 deg   55.78 in  arrow=-
+ 0.4 fps (56 ms detect)  n=1  closest:  -2.46 deg   55.90 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi

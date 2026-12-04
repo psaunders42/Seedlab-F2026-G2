@@ -1,0 +1,739 @@
+Python 3.11.2 (main, Oct  7 2026, 12:35:07) [GCC 12.2.0] on linux
+Type "help", "copyright", "credits" or "license()" for more information.
+
+========== RESTART: /home/seedlab/Desktop/FinalDemo/final_demo (3).py ==========
+Arduino log: reading /dev/ttyACM0, saving to arduino_log.txt
+Camera: (1280, 720)
+ARDUINO: Final demo: waiting for the Pi
+ 0.0 fps (11 ms detect)  no markerARDUINO:
+ Pi frames arriving, starting run
+ARDUINO: t=1.43 s  state 1
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ 0.5 fps (15 ms detect)  no marker
+ 0.5 fps (37 ms detect)  no marker
+ARDUINO: Look found nothing: 12 packets from the Pi, 0 with a marker
+ARDUINO: t=5.93 s  state 2
+11.8 fps (45 ms detect)  no marker
+11.8 fps (36 ms detect)  no marker
+14.4 fps (31 ms detect)  no marker
+14.4 fps (31 ms detect)  no marker
+ARDUINO: t=8.17 s  state 1
+ 8.3 fps (33 ms detect)  no marker
+ 8.3 fps (37 ms detect)  no marker
+ 7.4 fps (38 ms detect)  no marker
+ 7.4 fps (41 ms detect)  no marker
+ARDUINO: Look found nothing: 12 packets from the Pi, 0 with a marker
+ARDUINO: t=10.03 s  state 2
+ 7.6 fps (40 ms detect)  no marker
+ 7.6 fps (35 ms detect)  no marker
+ 7.4 fps (35 ms detect)  no marker
+ARDUINO: t=11.82 s  state 1
+ 7.4 fps (38 ms detect)  n=1  closest:  +7.02 deg   58.27 in  arrow=LEFT
+ 8.7 fps (47 ms detect)  n=1  closest:  +7.05 deg   56.93 in  arrow=-
+I2C write failed: [Errno 5] Input/output error
+ 8.7 fps (52 ms detect)  n=1  closest:  +7.05 deg   56.79 in  arrow=-
+10.0 fps (54 ms detect)  n=1  closest:  +7.05 deg   56.99 in  arrow=-
+10.0 fps (56 ms detect)  n=1  closest:  +7.05 deg   56.74 in  arrow=-
+10.1 fps (54 ms detect)  n=1  closest:  +7.05 deg   56.95 in  arrow=-
+10.1 fps (57 ms detect)  n=1  closest:  +7.05 deg   57.00 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 9.9 fps (60 ms detect)  n=1  closest:  +7.04 deg   57.03 in  arrow=-
+ 9.9 fps (63 ms detect)  n=1  closest:  +7.05 deg   56.93 in  arrow=-
+ARDUINO: Marker: cam 7.1 deg 56.9 in, axle turn 6.7 deg, drive 47.1 in, arrow votes L/R 0/0
+ARDUINO: t=16.71 s  state 2
+ 9.4 fps (68 ms detect)  n=1  closest:  +7.03 deg   56.88 in  arrow=-
+ 9.4 fps (54 ms detect)  no markerARDUINO:
+ Drive (in): 47.1
+ARDUINO: t=17.46 s  state 3
+ 9.9 fps (54 ms detect)  no marker
+ 9.9 fps (47 ms detect)  no marker
+ 9.7 fps (42 ms detect)  no marker
+ 9.7 fps (39 ms detect)  no marker
+10.1 fps (37 ms detect)  no marker
+10.1 fps (33 ms detect)  no marker
+ 9.9 fps (32 ms detect)  no marker
+ 9.9 fps (33 ms detect)  n=1  closest:  +1.17 deg   30.61 in  arrow=LEFT
+ 9.8 fps (34 ms detect)  no marker
+ 9.8 fps (37 ms detect)  no marker
+ 9.8 fps (39 ms detect)  n=1  closest:  +2.24 deg   23.19 in  arrow=LEFT
+ 9.8 fps (38 ms detect)  n=1  closest:  +2.05 deg   18.20 in  arrow=LEFT
+ 9.9 fps (38 ms detect)  no marker
+ARDUINO: Re-aim from close range: 2.50 in
+10.3 fps (34 ms detect)  no marker
+10.3 fps (35 ms detect)  no marker
+ARDUINO: 10.2 fps (33 ms detect)  no markerMARKER 1 reached, t since first move = 20.36 s
+
+ARDUINO: t=26.29 s  state 4
+10.2 fps (36 ms detect)  no marker
+ARDUINO:  9.8 fps (36 ms detect)  no markerArrow votes near L/R 2/0 far L/R 0/0
+
+ARDUINO: Arrow LEFT
+ARDUINO: t=27.30 s  state 2
+ 9.8 fps (37 ms detect)  no marker
+11.3 fps (31 ms detect)  no marker
+11.3 fps (29 ms detect)  no marker
+10.0 fps (27 ms detect)  no marker
+10.0 fps (26 ms detect)  no marker
+ 9.8 fps (26 ms detect)  no marker
+10.1 fps (26 ms detect)  no marker
+ARDUINO: t=31.63 s  state 1
+10.1 fps (30 ms detect)  n=1  closest: +13.67 deg   56.69 in  arrow=-
+ 9.5 fps (38 ms detect)  n=1  closest: +13.67 deg   56.20 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 9.5 fps (42 ms detect)  n=1  closest: +13.67 deg   56.13 in  arrow=-
+ 7.4 fps (44 ms detect)  n=1  closest: +13.67 deg   56.02 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (46 ms detect)  n=1  closest: +13.67 deg   56.07 in  arrow=-
+ 7.5 fps (44 ms detect)  n=1  closest: +13.67 deg   56.15 in  arrow=-
+ 7.5 fps (45 ms detect)  n=1  closest: +13.67 deg   56.00 in  arrow=-
+ 7.4 fps (47 ms detect)  n=1  closest: +13.67 deg   56.30 in  arrow=-
+ 7.4 fps (45 ms detect)  n=1  closest: +13.67 deg   56.15 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.2 fps (50 ms detect)  n=1  closest: +13.67 deg   56.15 in  arrow=-
+ 7.2 fps (50 ms detect)  n=1  closest: +13.67 deg   56.15 in  arrow=-
+ 7.7 fps (50 ms detect)  n=1  closest: +13.67 deg   56.09 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.7 fps (51 ms detect)  n=1  closest: +13.67 deg   56.38 in  arrow=-
+ 7.4 fps (49 ms detect)  n=1  closest: +13.67 deg   56.31 in  arrow=-
+ 7.4 fps (48 ms detect)  n=1  closest: +13.67 deg   56.27 in  arrow=-
+ 7.5 fps (47 ms detect)  n=1  closest: +13.67 deg   56.17 in  arrow=-
+ 7.5 fps (48 ms detect)  n=1  closest: +13.67 deg   56.18 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (50 ms detect)  n=1  closest: +13.67 deg   56.11 in  arrow=-
+ 7.4 fps (49 ms detect)  n=1  closest: +13.67 deg   56.06 in  arrow=-
+ 7.6 fps (47 ms detect)  n=1  closest: +13.67 deg   56.12 in  arrow=-
+ARDUINO: Look found nothing: 12 packets from the Pi, 12 with a marker
+ARDUINO: Cards seen but not used: 0 out of camera range, 0 already reached, 12 too far from last marker (last one 60.7 in, limit 60)
+ARDUINO: Not in view after arrow turn, sweep 1
+ARDUINO: t=42.51 s  state 2
+ 7.6 fps (48 ms detect)  no marker
+ 7.7 fps (40 ms detect)  no marker
+ 7.7 fps (34 ms detect)  no marker
+ARDUINO: t=44.11 s  state 1
+ 9.6 fps (35 ms detect)  no marker
+ 9.6 fps (36 ms detect)  no marker
+ 9.6 fps (38 ms detect)  no markerARDUINO:
+ Look found nothing: 12 packets from the Pi, 0 with a marker
+ARDUINO: Sweep 2
+ARDUINO: t=45.59 s  state 2
+ 9.6 fps (37 ms detect)  no marker
+10.3 fps (31 ms detect)  no marker
+10.3 fps (29 ms detect)  no marker
+10.0 fps (26 ms detect)  no marker
+ARDUINO: t=48.34 s  state 1
+ 7.4 fps (28 ms detect)  n=2  closest: -12.65 deg   56.28 in  arrow=-
+ 7.4 fps (37 ms detect)  n=2  closest: -12.62 deg   56.11 in  arrow=-
+ 7.4 fps (42 ms detect)  n=2  closest: -12.62 deg   55.99 in  arrow=-
+ 7.4 fps (45 ms detect)  n=2  closest: -12.62 deg   56.08 in  arrow=-
+ 7.6 fps (47 ms detect)  n=2  closest: -12.62 deg   56.04 in  arrow=-
+ 7.6 fps (50 ms detect)  n=2  closest: -12.62 deg   56.02 in  arrow=-
+ 7.5 fps (49 ms detect)  n=2  closest: -12.62 deg   55.97 in  arrow=-
+ 7.5 fps (46 ms detect)  n=2  closest: -12.62 deg   55.90 in  arrow=LEFT
+ARDUINO: Look found nothing: 12 packets from the Pi, 12 with a marker
+ARDUINO: Cards seen but not used: 12 out of camera range, 0 already reached, 12 too far from last marker (last one 60.7 in, limit 60)
+ARDUINO: t=52.23 s  state 2
+ 7.5 fps (48 ms detect)  no marker
+ 7.5 fps (41 ms detect)  no marker
+ 7.6 fps (35 ms detect)  no marker
+ARDUINO: t=54.14 s  state 1
+ 7.6 fps (35 ms detect)  n=1  closest: -20.07 deg  119.49 in  arrow=-
+ 7.3 fps (41 ms detect)  n=1  closest: -20.07 deg  121.68 in  arrow=-
+ 7.3 fps (43 ms detect)  n=1  closest: -20.07 deg  121.87 in  arrow=-
+ 7.4 fps (45 ms detect)  n=1  closest: -20.07 deg  119.71 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (50 ms detect)  n=1  closest: -20.08 deg  118.32 in  arrow=-
+ 7.6 fps (48 ms detect)  n=1  closest: -20.07 deg  122.13 in  arrow=-
+ 7.6 fps (49 ms detect)  n=1  closest: -20.08 deg  119.42 in  arrow=-
+ 7.4 fps (49 ms detect)  n=1  closest: -20.08 deg  118.17 in  arrow=-
+ 7.4 fps (47 ms detect)  n=1  closest: -20.08 deg  119.57 in  arrow=-
+ 7.5 fps (47 ms detect)  n=1  closest: -20.07 deg  121.62 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (51 ms detect)  n=1  closest: -20.08 deg  118.32 in  arrow=-
+ 7.5 fps (51 ms detect)  n=1  closest: -20.08 deg  120.06 in  arrow=-
+ 7.5 fps (51 ms detect)  n=1  closest: -20.08 deg  119.38 in  arrow=-
+ 7.4 fps (51 ms detect)  n=1  closest: -20.08 deg  118.45 in  arrow=-
+ 7.4 fps (51 ms detect)  n=2  closest:  +4.04 deg   79.41 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (52 ms detect)  n=2  closest:  +4.04 deg   77.06 in  arrow=-
+ 7.5 fps (53 ms detect)  n=2  closest:  +4.04 deg   78.33 in  arrow=-
+ 7.4 fps (54 ms detect)  n=2  closest:  +4.04 deg   77.73 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (64 ms detect)  n=2  closest:  +4.05 deg   77.17 in  arrow=-
+ 7.5 fps (69 ms detect)  n=2  closest:  +4.05 deg   77.15 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (70 ms detect)  n=2  closest:  +4.04 deg   79.18 in  arrow=-
+ 7.6 fps (66 ms detect)  n=2  closest:  +4.04 deg   79.08 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+ARDUINO: Waiting: no packets from the Pi
+
+========== RESTART: /home/seedlab/Desktop/FinalDemo/final_demo (3).py ==========
+Arduino log: reading /dev/ttyACM0, saving to arduino_log.txt
+Camera: (1280, 720)
+ARDUINO: Final demo: waiting for the Pi
+ 0.0 fps (8 ms detect)  no marker
+ARDUINO: Pi frames arriving, starting run
+ARDUINO: t=1.41 s  state 1
+ 0.0 fps (17 ms detect)  no marker
+ 5.9 fps (30 ms detect)  no marker
+ 5.9 fps (30 ms detect)  no marker
+ARDUINO: Waiting: no packets from the Pi
+ 7.4 fps (31 ms detect)  no marker
+ 7.4 fps (28 ms detect)  no markerARDUINO:
+ Look found nothing: 12 packets from the Pi, 0 with a marker
+ARDUINO: t=4.06 s  state 2
+ 7.7 fps (28 ms detect)  no marker
+ 7.7 fps (26 ms detect)  no marker
+ARDUINO: t=5.55 s  state 1
+ 7.4 fps (25 ms detect)  no marker
+ 7.4 fps (26 ms detect)  no marker
+ 7.9 fps (31 ms detect)  no marker
+ARDUINO: Look found nothing: 12 packets from the Pi, 0 with a marker
+ARDUINO: t=7.15 s  state 2
+ 7.9 fps (36 ms detect)  no marker
+10.0 fps (32 ms detect)  no marker
+10.0 fps (30 ms detect)  no marker
+ARDUINO: 9.9 fps (29 ms detect)  no marker 
+t=8.93 s  state 1
+ 9.9 fps (35 ms detect)  no marker
+ 9.8 fps (39 ms detect)  no marker
+ARDUINO: Look found nothing: 12 packets from the Pi, 0 with a marker
+ARDUINO: t=10.47 s  state 2
+ 9.8 fps (44 ms detect)  no marker
+ 9.8 fps (36 ms detect)  no marker
+12.9 fps (31 ms detect)  no marker
+12.9 fps (31 ms detect)  no marker
+ARDUINO: t=12.57 s  state 1
+14.3 fps (38 ms detect)  no marker
+14.3 fps (42 ms detect)  no marker
+ARDUINO: Look found nothing: 12 packets from the Pi, 0 with a marker13.8 fps (48 ms detect)  no marker
+
+ARDUINO: t=13.76 s  state 2
+13.8 fps (42 ms detect)  no marker
+13.0 fps (37 ms detect)  no marker
+13.0 fps (34 ms detect)  no marker
+ARDUINO: t=15.70 s  state 1
+ 8.4 fps (36 ms detect)  no marker
+ 8.4 fps (40 ms detect)  no marker
+ 7.4 fps (42 ms detect)  no marker
+ 7.4 fps (43 ms detect)  no marker
+ARDUINO: Look found nothing: 12 packets from the Pi, 0 with a marker
+ARDUINO: t=17.66 s  state 2
+ 7.7 fps (42 ms detect)  no marker
+ 7.7 fps (37 ms detect)  no marker
+ 7.5 fps (34 ms detect)  no marker
+ARDUINO: t=19.67 s  state 1
+ 7.5 fps (34 ms detect)  no marker
+ 9.3 fps (40 ms detect)  n=1  closest:  -4.23 deg   65.93 in  arrow=-ARDUINO:
+ Marker: cam -4.2 deg 66.0 in, axle turn -4.0 deg, drive 56.2 in, arrow votes L/R 0/0
+ARDUINO: t=20.27 s  state 2
+ARDUINO:  9.3 fps (48 ms detect)  no markerDrive (in): 56.2
+
+ARDUINO: t=20.76 s  state 3
+ 9.7 fps (47 ms detect)  no marker
+ 9.7 fps (40 ms detect)  no marker
+ 9.9 fps (39 ms detect)  no marker
+ 9.9 fps (37 ms detect)  no marker
+10.0 fps (35 ms detect)  no marker
+10.0 fps (35 ms detect)  n=1  closest:  -1.61 deg   48.79 in  arrow=LEFT
+10.0 fps (34 ms detect)  no marker
+10.0 fps (34 ms detect)  no marker
+ 9.8 fps (37 ms detect)  no marker
+ 9.8 fps (35 ms detect)  no marker
+10.0 fps (37 ms detect)  n=1  closest:  -3.35 deg   30.21 in  arrow=LEFT
+ARDUINO: Re-aim from close range: -0.47 in
+10.0 fps (38 ms detect)  no marker
+10.0 fps (38 ms detect)  n=1  closest:  -3.68 deg   22.48 in  arrow=LEFT
+10.0 fps (39 ms detect)  n=1  closest:  -4.90 deg   17.81 in  arrow=LEFT
+ 9.7 fps (37 ms detect)  no marker
+ 9.7 fps (35 ms detect)  no marker
+10.1 fps (33 ms detect)  no marker
+ARDUINO: MARKER 1 reached, t since first move = 26.19 s
+ARDUINO: t=30.25 s  state 4
+10.1 fps (35 ms detect)  no marker
+10.1 fps (35 ms detect)  no marker
+ARDUINO: Arrow votes near L/R 1/0 far L/R 0/0
+ARDUINO: NO ARROW, fallback LEFT
+ARDUINO: t=31.25 s  state 2
+10.1 fps (39 ms detect)  no marker
+10.2 fps (32 ms detect)  no marker
+10.2 fps (29 ms detect)  no marker
+ 9.9 fps (28 ms detect)  no marker
+ 9.9 fps (27 ms detect)  no marker
+ 9.8 fps (27 ms detect)  no marker
+ 9.8 fps (27 ms detect)  no marker
+10.1 fps (27 ms detect)  no marker
+ARDUINO: t=35.55 s  state 1
+10.1 fps (31 ms detect)  n=1  closest: +18.85 deg   54.02 in  arrow=LEFT
+ 9.6 fps (38 ms detect)  n=1  closest: +18.86 deg   52.37 in  arrow=-
+ 9.6 fps (43 ms detect)  n=1  closest: +18.85 deg   52.32 in  arrow=-
+ 9.8 fps (45 ms detect)  n=1  closest: +18.85 deg   52.38 in  arrow=LEFT
+ 9.8 fps (46 ms detect)  n=1  closest: +18.85 deg   52.31 in  arrow=LEFT
+10.0 fps (45 ms detect)  n=1  closest: +18.85 deg   52.30 in  arrow=-
+10.0 fps (48 ms detect)  n=1  closest: +18.85 deg   52.36 in  arrow=-
+ 9.6 fps (49 ms detect)  n=1  closest: +18.85 deg   52.36 in  arrow=-
+ 9.6 fps (48 ms detect)  n=1  closest: +18.85 deg   52.40 in  arrow=-
+10.1 fps (47 ms detect)  n=1  closest: +18.85 deg   52.19 in  arrow=-
+10.1 fps (46 ms detect)  n=1  closest: +18.85 deg   52.30 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 9.9 fps (51 ms detect)  n=1  closest: +18.85 deg   52.50 in  arrow=-
+ 9.9 fps (51 ms detect)  n=1  closest: +18.85 deg   52.30 in  arrow=-
+10.4 fps (49 ms detect)  n=1  closest: +18.85 deg   52.18 in  arrow=-ARDUINO:
+ Look found nothing: 12 packets from the Pi, 12 with a marker
+ARDUINO: Cards seen but not used: 0 out of camera range, 0 already reached, 12 too far from last marker (last one 60.1 in, limit 60)
+ARDUINO: Not in view after arrow turn, sweep 1
+ARDUINO: t=42.82 s  state 2
+10.4 fps (53 ms detect)  no marker
+ 9.9 fps (41 ms detect)  no marker
+ 9.9 fps (35 ms detect)  no marker
+ARDUINO: t=44.44 s  state 1
+10.0 fps (39 ms detect)  no marker
+10.0 fps (41 ms detect)  no marker
+ARDUINO: Look found nothing: 12 packets from the Pi, 0 with a marker
+ARDUINO: Sweep 2
+10.0 fps (42 ms detect)  no markerARDUINO:
+ t=45.92 s  state 2
+10.0 fps (35 ms detect)  no marker
+10.1 fps (30 ms detect)  no marker
+10.1 fps (28 ms detect)  no marker
+ 9.8 fps (27 ms detect)  no marker
+ARDUINO: t=48.56 s  state 1
+ 9.8 fps (25 ms detect)  n=1  closest:  -8.13 deg   52.17 in  arrow=LEFT
+ 8.1 fps (30 ms detect)  n=1  closest:  -8.10 deg   51.70 in  arrow=-
+ 8.1 fps (36 ms detect)  n=1  closest:  -8.10 deg   51.64 in  arrow=-
+ 7.3 fps (40 ms detect)  n=1  closest:  -8.10 deg   51.66 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.3 fps (44 ms detect)  n=1  closest:  -8.10 deg   51.71 in  arrow=-
+ 7.5 fps (44 ms detect)  n=1  closest:  -8.10 deg   51.73 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.5 fps (46 ms detect)  n=1  closest:  -8.10 deg   51.65 in  arrow=-
+ARDUINO: Marker: cam -8.1 deg 51.7 in, axle turn -7.6 deg, drive 42.0 in, from last marker 59.7 in, arrow votes L/R 0/0
+ARDUINO: t=52.34 s  state 2
+ 7.5 fps (48 ms detect)  n=1  closest:  -8.10 deg   51.69 in  arrow=-
+ARDUINO: Drive (in): 42.0
+ARDUINO: t=53.03 s  state 3
+ 7.3 fps (42 ms detect)  n=1  closest:  -2.23 deg   51.81 in  arrow=-
+ 7.3 fps (37 ms detect)  no marker
+ 7.8 fps (33 ms detect)  no marker
+ 7.8 fps (30 ms detect)  no marker
+ 7.4 fps (29 ms detect)  no marker
+ 7.4 fps (28 ms detect)  no marker
+ 7.5 fps (27 ms detect)  no marker
+ 7.5 fps (27 ms detect)  no marker
+ 7.5 fps (27 ms detect)  no marker
+ARDUINO: Re-aim from close range: -0.67 in
+ 7.5 fps (29 ms detect)  n=1  closest:  -5.76 deg   22.56 in  arrow=LEFT
+ 7.4 fps (30 ms detect)  no marker
+ 7.4 fps (29 ms detect)  no marker
+ARDUINO: Re-aim from close range: 1.86 in
+ 7.5 fps (28 ms detect)  no marker
+ 7.5 fps (26 ms detect)  no marker
+ARDUINO: MARKER 2 reached, t since first move = 56.50 s
+ARDUINO: t=60.55 s  state 4
+ 7.4 fps (27 ms detect)  no marker
+ 7.4 fps (27 ms detect)  no marker
+ARDUINO: Arrow votes near L/R 6/0 far L/R 0/0
+ARDUINO: Arrow LEFT
+ARDUINO: t=61.56 s  state 2
+ 7.4 fps (27 ms detect)  no marker
+ 7.4 fps (25 ms detect)  no marker
+ 7.7 fps (24 ms detect)  no marker
+ 7.7 fps (25 ms detect)  no marker
+ 7.5 fps (24 ms detect)  no marker
+ 7.5 fps (25 ms detect)  no marker
+ 7.5 fps (25 ms detect)  no marker
+ 7.5 fps (25 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+ARDUINO: t=65.94 s  state 1
+ 7.3 fps (31 ms detect)  n=1  closest:  +0.16 deg   51.36 in  arrow=-
+ 7.3 fps (38 ms detect)  n=1  closest:  +0.16 deg   51.09 in  arrow=-
+ 7.4 fps (45 ms detect)  n=1  closest:  +0.16 deg   51.03 in  arrow=-
+ 7.4 fps (45 ms detect)  n=1  closest:  +0.16 deg   50.95 in  arrow=-
+ 7.4 fps (48 ms detect)  n=1  closest:  +0.16 deg   51.07 in  arrow=-
+ARDUINO: Marker: cam 0.2 deg 51.0 in, axle turn 0.2 deg, drive 41.2 in, from last marker 55.8 in, arrow votes L/R 0/0
+ARDUINO: Drive (in): 41.2
+ARDUINO: t=68.75 s  state 3
+ 7.4 fps (55 ms detect)  n=1  closest:  +0.10 deg   52.34 in  arrow=-
+ 7.0 fps (48 ms detect)  no marker
+ 7.0 fps (42 ms detect)  n=1  closest:  -0.51 deg   43.13 in  arrow=RIGHT
+ 8.0 fps (39 ms detect)  no marker
+ 8.0 fps (37 ms detect)  n=1  closest:  -0.76 deg   39.05 in  arrow=RIGHT
+ 7.6 fps (34 ms detect)  no marker
+ 7.6 fps (33 ms detect)  n=1  closest:  -0.99 deg   31.28 in  arrow=RIGHT
+ 7.5 fps (32 ms detect)  no marker
+ 7.5 fps (32 ms detect)  n=1  closest:  -2.75 deg   22.96 in  arrow=RIGHT
+ 7.5 fps (32 ms detect)  n=1  closest:  -3.19 deg   18.89 in  arrow=RIGHT
+ 7.5 fps (33 ms detect)  no marker
+ARDUINO: Re-aim from close range: 3.51 in
+ 7.4 fps (31 ms detect)  no marker
+ 7.4 fps (30 ms detect)  no marker
+ 7.6 fps (29 ms detect)  no marker
+ 7.6 fps (27 ms detect)  no marker
+ARDUINO: MARKER 3 reached, t since first move = 72.55 s
+ARDUINO: t=76.60 s  state 4
+ 7.3 fps (30 ms detect)  no marker
+ 7.3 fps (31 ms detect)  no markerARDUINO:
+ Arrow votes near L/R 0/2 far L/R 0/0
+ARDUINO: Arrow RIGHT
+ARDUINO: t=77.61 s  state 2
+ 7.3 fps (33 ms detect)  no marker
+ 7.3 fps (29 ms detect)  no marker
+ 7.9 fps (27 ms detect)  no marker
+ 7.9 fps (25 ms detect)  no marker
+ 7.5 fps (24 ms detect)  no marker
+ 7.5 fps (25 ms detect)  no marker
+ 7.4 fps (25 ms detect)  no marker
+ 7.4 fps (26 ms detect)  n=1  closest:  -2.06 deg   53.71 in  arrow=RIGHT
+ARDUINO: t=82.03 s  state 1
+ 7.4 fps (32 ms detect)  n=1  closest:  -1.99 deg   51.88 in  arrow=-
+ 7.4 fps (37 ms detect)  n=1  closest:  -1.99 deg   51.75 in  arrow=-
+ 7.3 fps (43 ms detect)  n=1  closest:  -1.99 deg   51.75 in  arrow=-
+ARDUINO: Waiting: no packets from the Pi
+ 7.3 fps (44 ms detect)  n=1  closest:  -1.98 deg   51.61 in  arrow=-
+ 7.6 fps (46 ms detect)  n=1  closest:  -1.98 deg   51.41 in  arrow=-
+ 7.6 fps (46 ms detect)  n=1  closest:  -1.98 deg   51.68 in  arrow=-
+ 7.4 fps (47 ms detect)  n=1  closest:  -1.99 deg   51.74 in  arrow=-
+ARDUINO: Marker: cam -2.0 deg 51.7 in, axle turn -1.9 deg, drive 41.9 in, from last marker 53.6 in, arrow votes L/R 0/1
+ 7.4 fps (48 ms detect)  n=1  closest:  -1.99 deg   51.72 in  arrow=-ARDUINO:
+ Drive (in): 41.9
+ARDUINO: t=86.09 s  state 3
+ 7.6 fps (42 ms detect)  no marker
+ 7.7 fps (38 ms detect)  no marker
+ 7.7 fps (35 ms detect)  no marker
+ 7.5 fps (32 ms detect)  no marker
+ 7.5 fps (31 ms detect)  no marker
+ 7.5 fps (29 ms detect)  no marker
+ 7.5 fps (27 ms detect)  no marker
+ 7.4 fps (28 ms detect)  n=1  closest:  -6.84 deg   24.00 in  arrow=RIGHT
+ARDUINO: Re-aim from close range: -0.66 in
+ 7.4 fps (31 ms detect)  n=1  closest:  -8.31 deg   21.13 in  arrow=RIGHT
+ 7.6 fps (30 ms detect)  no marker
+ 7.6 fps (28 ms detect)  no marker
+ 7.4 fps (27 ms detect)  no marker
+ 7.4 fps (26 ms detect)  no marker
+ARDUINO: MARKER 4 reached, t since first move = 89.24 s
+ARDUINO: t=93.30 s  state 4
+ 7.5 fps (29 ms detect)  no marker
+ARDUINO: 7.5 fps (29 ms detect)  no marker 
+Arrow votes near L/R 0/5 far L/R 0/1
+ARDUINO: Arrow RIGHT
+ARDUINO: t=94.30 s  state 2
+ 7.6 fps (27 ms detect)  no marker
+ 7.6 fps (26 ms detect)  no marker
+ 7.5 fps (25 ms detect)  no marker
+ 7.5 fps (24 ms detect)  no marker
+ 7.4 fps (23 ms detect)  no marker
+ 7.4 fps (23 ms detect)  no marker
+ 7.6 fps (23 ms detect)  no marker
+ARDUINO: t=98.49 s  state 1
+ 7.6 fps (28 ms detect)  n=1  closest: -15.24 deg   46.21 in  arrow=LEFT
+ 9.8 fps (37 ms detect)  n=1  closest: -15.32 deg   46.36 in  arrow=LEFT
+ARDUINO: Waiting: no packets from the Pi
+ 9.8 fps (46 ms detect)  n=1  closest: -15.32 deg   46.25 in  arrow=-
+ 9.9 fps (48 ms detect)  n=1  closest: -15.32 deg   46.31 in  arrow=-
+ 9.9 fps (50 ms detect)  n=1  closest: -15.32 deg   46.31 in  arrow=-
+10.1 fps (48 ms detect)  n=1  closest: -15.32 deg   46.32 in  arrow=-
+ARDUINO: Marker: cam -15.3 deg 46.5 in, axle turn -14.3 deg, drive 36.6 in, from last marker 49.3 in, arrow votes L/R 1/0
+ARDUINO: t=101.48 s  state 2
+10.1 fps (49 ms detect)  no marker
+10.0 fps (41 ms detect)  no marker
+ARDUINO: t=102.61 s  state 1
+10.0 fps (47 ms detect)  n=1  closest:  -1.71 deg   46.46 in  arrow=-
+ 9.8 fps (49 ms detect)  n=1  closest:  -1.71 deg   46.28 in  arrow=-
+ 9.8 fps (51 ms detect)  n=1  closest:  -1.71 deg   46.19 in  arrow=LEFT
+ 9.7 fps (52 ms detect)  n=1  closest:  -1.71 deg   46.26 in  arrow=-
+ARDUINO: Marker: cam -1.7 deg 46.2 in, axle turn -1.6 deg, drive 36.4 in, from last marker 49.2 in, arrow votes L/R 1/0
+ARDUINO: Drive (in): 36.4
+ARDUINO: 9.7 fps (54 ms detect)  no marker 
+t=104.85 s  state 3
+ 9.2 fps (47 ms detect)  no marker
+ 9.2 fps (43 ms detect)  no marker
+ 7.5 fps (39 ms detect)  no marker
+ 7.5 fps (36 ms detect)  n=1  closest:  -2.78 deg   32.09 in  arrow=LEFT
+ 7.5 fps (35 ms detect)  n=1  closest:  -3.06 deg   31.09 in  arrow=LEFT
+ 7.5 fps (33 ms detect)  no marker
+ 7.4 fps (33 ms detect)  no marker
+ 7.4 fps (32 ms detect)  n=1  closest:  -7.38 deg   20.50 in  arrow=LEFT
+ 7.7 fps (30 ms detect)  no marker
+ 7.7 fps (29 ms detect)  no marker
+10.1 fps (28 ms detect)  no marker
+ARDUINO: MARKER 5 reached, t since first move = 107.17 s
+ARDUINO: t=111.23 s  state 4
+10.1 fps (33 ms detect)  no marker
+ 7.8 fps (31 ms detect)  no marker
+ARDUINO: Arrow votes near L/R 1/0 far L/R 1/0
+ARDUINO: Arrow LEFT
+ARDUINO: t=112.23 s  state 2
+ 7.8 fps (35 ms detect)  no marker
+10.0 fps (30 ms detect)  no marker
+10.0 fps (26 ms detect)  no marker
+ 9.9 fps (26 ms detect)  no marker
+ 9.9 fps (25 ms detect)  no marker
+ 8.9 fps (24 ms detect)  no marker
+ 8.9 fps (23 ms detect)  no marker
+ 7.5 fps (23 ms detect)  no marker
+ARDUINO: t=116.46 s  state 1
+ 7.5 fps (28 ms detect)  n=1  closest:  +6.71 deg   52.43 in  arrow=-
+ 7.1 fps (35 ms detect)  n=1  closest:  +6.70 deg   52.23 in  arrow=-
+ 7.1 fps (40 ms detect)  n=1  closest:  +6.71 deg   52.21 in  arrow=-
+ 7.7 fps (40 ms detect)  n=1  closest:  +6.70 deg   52.06 in  arrow=-
+ARDUINO: Marker: cam 6.7 deg 52.3 in, axle turn 6.3 deg, drive 42.6 in, from last marker 57.5 in, arrow votes L/R 0/0
+ARDUINO: t=118.54 s  state 2
+ 7.7 fps (42 ms detect)  no marker
+ARDUINO: Drive (in): 42.6
+ARDUINO: t=119.37 s  state 3
+ 7.6 fps (40 ms detect)  n=1  closest:  +1.14 deg   51.71 in  arrow=RIGHT
+ 7.6 fps (38 ms detect)  no marker
+ 7.4 fps (34 ms detect)  no marker
+ 7.4 fps (31 ms detect)  no marker
+ 7.6 fps (29 ms detect)  no marker
+ 7.6 fps (28 ms detect)  no marker
+ 7.4 fps (29 ms detect)  n=1  closest:  +0.98 deg   33.25 in  arrow=RIGHT
+ 7.4 fps (29 ms detect)  no marker
+ 7.5 fps (29 ms detect)  no marker
+ 7.5 fps (29 ms detect)  n=1  closest:  +0.56 deg   22.53 in  arrow=RIGHT
+ 7.5 fps (30 ms detect)  n=1  closest:  +0.72 deg   18.78 in  arrow=RIGHT
+ 7.5 fps (27 ms detect)  no marker
+ 7.6 fps (25 ms detect)  no marker
+ 7.6 fps (23 ms detect)  no marker
+ARDUINO: MARKER 6 reached, t since first move = 122.62 s
+ARDUINO: t=126.68 s  state 4
+ 7.5 fps (24 ms detect)  no marker
+ 7.5 fps (23 ms detect)  no marker
+ARDUINO: Arrow votes near L/R 0/2 far L/R 0/0
+ARDUINO: Arrow RIGHT
+ARDUINO: t=127.68 s  state 2
+ 7.4 fps (24 ms detect)  no marker
+ 7.4 fps (23 ms detect)  no marker
+ 7.5 fps (23 ms detect)  no marker
+ 7.5 fps (23 ms detect)  no marker
+ 7.4 fps (23 ms detect)  no marker
+ 7.4 fps (24 ms detect)  no marker
+ 7.5 fps (24 ms detect)  no marker
+ 7.5 fps (26 ms detect)  n=1  closest: -10.12 deg   51.27 in  arrow=RIGHT
+ARDUINO: t=132.14 s  state 1
+ 7.5 fps (30 ms detect)  no marker
+ 7.5 fps (35 ms detect)  n=1  closest:  -9.95 deg   50.48 in  arrow=-
+ 9.7 fps (40 ms detect)  n=1  closest:  -9.95 deg   50.35 in  arrow=-
+ 9.7 fps (42 ms detect)  n=1  closest:  -9.95 deg   50.41 in  arrow=-
+ 9.8 fps (46 ms detect)  n=1  closest:  -9.95 deg   50.39 in  arrow=RIGHT
+ARDUINO: Marker: cam -10.0 deg 50.4 in, axle turn -9.3 deg, drive 40.6 in, from last marker 56.2 in, arrow votes L/R 0/2
+ARDUINO: t=134.48 s  state 2
+ 9.8 fps (44 ms detect)  no marker
+ARDUINO: Drive (in): 40.6
+ARDUINO: t=135.32 s  state 3
+10.5 fps (42 ms detect)  no marker
+10.5 fps (37 ms detect)  no marker
+ 9.9 fps (34 ms detect)  no marker
+ 9.9 fps (33 ms detect)  no marker
+ 9.8 fps (34 ms detect)  n=1  closest:  -1.99 deg   34.02 in  arrow=RIGHT
+10.3 fps (33 ms detect)  no marker
+10.3 fps (36 ms detect)  no marker
+ 9.8 fps (36 ms detect)  n=1  closest:  -3.06 deg   25.26 in  arrow=RIGHT
+ 9.8 fps (36 ms detect)  n=1  closest:  -3.56 deg   22.07 in  arrow=RIGHT
+10.1 fps (36 ms detect)  no marker
+10.1 fps (33 ms detect)  no marker
+ 9.9 fps (30 ms detect)  no marker
+ 9.9 fps (28 ms detect)  no marker
+ 9.8 fps (29 ms detect)  no marker
+ARDUINO: MARKER 7 reached, t since first move = 138.75 s
+ARDUINO: t=142.80 s  state 4
+ 9.8 fps (33 ms detect)  no marker
+10.1 fps (32 ms detect)  no marker
+ARDUINO: Arrow votes near L/R 0/2 far L/R 0/2
+ARDUINO: Arrow RIGHT
+ARDUINO: t=143.81 s  state 2
+10.1 fps (34 ms detect)  no marker
+10.0 fps (30 ms detect)  no marker
+10.0 fps (29 ms detect)  no marker
+ 9.9 fps (27 ms detect)  no marker
+ 9.9 fps (27 ms detect)  no marker
+ 7.5 fps (27 ms detect)  no marker
+ 7.5 fps (27 ms detect)  no marker
+ 7.4 fps (28 ms detect)  no marker
+ARDUINO: t=148.10 s  state 1
+ 7.4 fps (34 ms detect)  n=1  closest: -18.07 deg   45.37 in  arrow=-
+ 7.3 fps (42 ms detect)  n=1  closest: -18.07 deg   45.46 in  arrow=-
+ARDUINO: Marker: cam -18.1 deg 45.5 in, axle turn -16.9 deg, drive 35.6 in, from last marker 50.4 in, arrow votes L/R 0/0
+ARDUINO: t=149.58 s  state 2
+ 7.3 fps (48 ms detect)  n=1  closest: -18.06 deg   45.52 in  arrow=-
+ 7.7 fps (41 ms detect)  no marker
+ARDUINO: t=150.84 s  state 1
+ 7.7 fps (38 ms detect)  no marker
+ 7.4 fps (40 ms detect)  n=1  closest:  -1.73 deg   45.37 in  arrow=-
+ARDUINO: Marker: cam -1.7 deg 45.5 in, axle turn -1.6 deg, drive 35.8 in, from last marker 50.7 in, arrow votes L/R 0/0
+ARDUINO: Drive (in): 35.8
+ARDUINO: t=151.46 s  state 3
+ 7.4 fps (44 ms detect)  n=1  closest:  -1.78 deg   46.16 in  arrow=LEFT
+ 7.6 fps (41 ms detect)  no marker
+ 7.6 fps (39 ms detect)  no marker
+ 9.5 fps (39 ms detect)  n=1  closest:  -3.03 deg   31.97 in  arrow=LEFT
+ 9.5 fps (40 ms detect)  n=1  closest:  -3.88 deg   30.13 in  arrow=LEFT
+10.1 fps (37 ms detect)  n=1  closest:  -4.82 deg   25.45 in  arrow=LEFT
+10.1 fps (39 ms detect)  n=1  closest:  -5.53 deg   22.98 in  arrow=LEFT
+ 9.9 fps (39 ms detect)  n=1  closest:  -6.85 deg   18.75 in  arrow=LEFT
+ 9.9 fps (38 ms detect)  no marker
+10.0 fps (34 ms detect)  no marker
+10.0 fps (32 ms detect)  no marker
+10.0 fps (29 ms detect)  no marker
+ARDUINO: MARKER 8 reached, t since first move = 153.99 s
+ARDUINO: t=158.04 s  state 5
+ARDUINO: DONE
+ARDUINO: Markers reached: 8
+ARDUINO:   marker 1 at 26.19 s
+ARDUINO:  9.7 fps (39 ms detect)  no marker  marker 2 at 56.50 s
+
+ARDUINO:   marker 3 at 72.55 s
+ARDUINO:   marker 4 at 89.24 s
+ARDUINO:   marker 5 at 107.17 s
+ARDUINO:   marker 6 at 122.62 s
+ARDUINO:   marker 7 at 138.75 s
+ARDUINO:   marker 8 at 153.99 s
+ARDUINO: Search rotation (deg): 150
+ARDUINO:  9.7 fps (46 ms detect)  no markerBad I2C packets: 0
+
+10.3 fps (41 ms detect)  no marker
+10.3 fps (37 ms detect)  no marker
+ 9.9 fps (35 ms detect)  no marker
+ 9.9 fps (35 ms detect)  no marker
+10.0 fps (33 ms detect)  no marker
+10.0 fps (32 ms detect)  no marker
+10.0 fps (32 ms detect)  no marker
+10.0 fps (31 ms detect)  no marker
+ 9.9 fps (31 ms detect)  no marker
+ 9.9 fps (31 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+ 9.9 fps (35 ms detect)  no marker
+10.0 fps (35 ms detect)  no marker
+10.0 fps (35 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+12.8 fps (36 ms detect)  no marker
+12.8 fps (36 ms detect)  no marker
+10.0 fps (36 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+10.0 fps (39 ms detect)  no marker
+10.0 fps (36 ms detect)  no marker
+10.0 fps (35 ms detect)  no marker
+ 9.9 fps (34 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+ 9.9 fps (37 ms detect)  no marker
+ 9.9 fps (35 ms detect)  no marker
+ 9.9 fps (37 ms detect)  no marker
+ 9.9 fps (36 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+ 9.9 fps (37 ms detect)  no marker
+ 9.7 fps (36 ms detect)  no marker
+ 9.7 fps (36 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+11.1 fps (42 ms detect)  no marker
+13.9 fps (46 ms detect)  no marker
+13.9 fps (48 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+12.2 fps (52 ms detect)  no marker
+12.2 fps (52 ms detect)  no marker
+12.9 fps (50 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+12.9 fps (54 ms detect)  no marker
+13.5 fps (48 ms detect)  no marker
+I2C write failed:13.5 fps (43 ms detect)  no marker 
+[Errno 5] Input/output error
+13.4 fps (43 ms detect)  no marker
+13.4 fps (44 ms detect)  no marker
+I2C write failed:12.9 fps (48 ms detect)  no marker 
+[Errno 5] Input/output error 3.7 fps (52 ms detect)  no marker
+
+ 3.7 fps (54 ms detect)  no marker
+ 3.9 fps (55 ms detect)  no marker
+ 3.9 fps (56 ms detect)  no marker
+11.7 fps (48 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+11.7 fps (42 ms detect)  no marker
+10.1 fps (38 ms detect)  no marker
+10.1 fps (33 ms detect)  no marker
+I2C write failed: 9.9 fps (32 ms detect)  no marker 
+[Errno 5] Input/output error
+ 9.9 fps (34 ms detect)  no marker
+ 9.7 fps (37 ms detect)  no marker
+ 9.7 fps (35 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+10.2 fps (34 ms detect)  no marker
+10.2 fps (34 ms detect)  no marker
+ 9.8 fps (37 ms detect)  no marker
+ 9.8 fps (33 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+10.1 fps (30 ms detect)  no marker
+10.1 fps (29 ms detect)  no marker
+10.0 fps (28 ms detect)  no marker
+10.0 fps (29 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+ 9.8 fps (31 ms detect)  no marker
+ 9.8 fps (32 ms detect)  no marker
+10.1 fps (33 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+10.1 fps (37 ms detect)  no marker
+13.5 fps (36 ms detect)  no marker
+13.5 fps (36 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+14.6 fps (39 ms detect)  no marker
+14.6 fps (37 ms detect)  no marker
+14.0 fps (39 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+14.0 fps (41 ms detect)  no marker
+14.0 fps (40 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+14.0 fps (41 ms detect)  no marker
+14.0 fps (40 ms detect)  no marker
+14.0 fps (40 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+14.2 fps (42 ms detect)  no marker
+14.2 fps (40 ms detect)  no marker
+14.6 fps (39 ms detect)  no markerI2C write failed:
+ [Errno 5] Input/output error
+14.6 fps (39 ms detect)  no marker
+14.2 fps (38 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+14.2 fps (39 ms detect)  no marker
+13.7 fps (40 ms detect)  no marker
+13.7 fps (39 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+14.0 fps (44 ms detect)  no marker
+14.0 fps (42 ms detect)  no marker
+13.5 fps (41 ms detect)  no marker
+I2C write failed: [Errno 5] Input/output error
+13.5 fps (43 ms detect)  no marker
+13.8 fps (44 ms detect)  no marker
+I2C write failed:13.8 fps (43 ms detect)  no marker 
+[Errno 5] Input/output error
+13.2 fps (39 ms detect)  no marker
+12.8 fps (38 ms detect)  no marker
+ 0.3 fps (38 ms detect)  n=1  closest:  -6.90 deg    8.58 in  arrow=LEFTI2C write failed:
+ [Errno 5] Input/output error
+ 0.3 fps (40 ms detect)  n=1  closest:  -6.90 deg    8.58 in  arrow=LEFT
+ 9.8 fps (42 ms detect)  n=1  closest:  -6.90 deg    8.58 in  arrow=LEFT
+ 9.8 fps (40 ms detect)  n=1  closest:  -6.90 deg    8.58 in  arrow=LEFT
+10.0 fps (37 ms detect)  n=1  closest:  -6.90 deg    8.58 in  arrow=LEFT
+10.0 fps (37 ms detect)  n=1  closest:  -6.90 deg    8.57 in  arrow=LEFTI2C write failed:
+ [Errno 5] Input/output error
+ 9.9 fps (39 ms detect)  n=1  closest:  -6.90 deg    8.58 in  arrow=LEFT
+ 9.9 fps (40 ms detect)  n=1  closest:  -6.90 deg    8.58 in  arrow=LEFT
+10.0 fps (38 ms detect)  n=1  closest:  -6.90 deg    8.59 in  arrow=LEFT
+I2C write failed: [Errno 5] Input/output error
+10.0 fps (40 ms detect)  n=1  closest:  -6.90 deg    8.58 in  arrow=LEFT
+ 9.9 fps (41 ms detect)  n=1  closest:  -6.90 deg    8.58 in  arrow=LEFT
+ 9.9 fps (39 ms detect)  n=1  closest:  -6.90 deg    8.58 in  arrow=LEFT

@@ -49,7 +49,7 @@ BYTES_PER_MARKER = 6
 PACKET_DATA_LEN = 2 + BYTES_PER_MARKER * MAX_REPORTED
 YAW_UNKNOWN = -128
 MAX_RANGE_IN = 240.0        # drop detections reported farther than this (bad corners)
-SEND_MIN_PERIOD_S = 0.03    # send every processed frame, but no faster than ~33 Hz
+SEND_MIN_PERIOD_S = 0.1     # 10 packets/s, the rate the Demo 2 link ran at reliably
 PREVIEW_PERIOD_S = 0.1      # redraw the preview window at most 10 times a second
 
 # ---------------- Arrow reading ----------------
@@ -86,6 +86,11 @@ def make_detector():
     else:
         params = aruco.DetectorParameters_create()
     params.cornerRefinementMethod = aruco.CORNER_REFINE_SUBPIX
+    # Two adaptive-threshold passes (window 7 and 23 px) instead of the default three:
+    # ~35% less detection time, still finds a 2 in marker past 7 ft at 1280x720.
+    params.adaptiveThreshWinSizeMin = 7
+    params.adaptiveThreshWinSizeMax = 23
+    params.adaptiveThreshWinSizeStep = 16
     if hasattr(aruco, "ArucoDetector"):
         detector = aruco.ArucoDetector(dictionary, params)
         return detector.detectMarkers
@@ -340,6 +345,7 @@ class ArduinoLink:
         self.bus = None
         self.lock = bus_lock or threading.Lock()
         self.errors = 0
+        self.fails_in_row = 0
         self._pending = None
         self._cond = threading.Condition()
         self._running = True
@@ -357,13 +363,30 @@ class ArduinoLink:
             self._cond.notify()
 
     def _write(self, data):
-        try:
-            with self.lock:
-                self.bus.write_i2c_block_data(ARD_ADDR, CMD_FRAME, data)
-        except OSError as exc:
-            self.errors += 1
-            if self.errors % 20 == 1:
-                print("I2C write failed:", exc)
+        for attempt in range(2):  # one quick retry: most failures are a single glitch
+            try:
+                with self.lock:
+                    self.bus.write_i2c_block_data(ARD_ADDR, CMD_FRAME, data)
+                self.fails_in_row = 0
+                return
+            except OSError as exc:
+                last = exc
+                time.sleep(0.005)
+        self.errors += 1
+        self.fails_in_row += 1
+        if self.errors % 20 == 1:
+            print(f"I2C write failed ({self.errors} so far):", last)
+        if self.fails_in_row >= 10:  # bus looks stuck: reopen it
+            self.fails_in_row = 0
+            print("I2C: 10 failures in a row, reopening the bus")
+            try:
+                from smbus import SMBus
+                with self.lock:
+                    self.bus.close()
+                    time.sleep(0.05)
+                    self.bus = SMBus(1)
+            except OSError as exc:
+                print("I2C reopen failed:", exc)
 
     def _run(self):
         while self._running:

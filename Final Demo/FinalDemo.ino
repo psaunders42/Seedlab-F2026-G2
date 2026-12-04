@@ -40,13 +40,14 @@ constexpr float BASE_EFF_IN = (R_RIGHT_IN + R_LEFT_IN) * TURN_TRIM * WHEEL_BASE_
 // ---------------- Path rules (from the final demo instructions) ----------------
 const byte  MAX_MARKERS        = 8;     // path has 5 to 8 markers
 const float FIRST_MAX_RANGE_IN = 72.0;  // first marker starts 2-5 ft away (camera range + margin)
-const float NEXT_MAX_FROM_LAST_IN = 62.0;  // next marker is < 5 ft from the marker just reached, others > 5 ft
-const float NEXT_MAX_RANGE_IN  = 80.0;  // sanity limit on camera range for later markers
+const float NEXT_MAX_FROM_LAST_IN = 66.0;  // 5 ft rule + 6 in for measurement error (real next markers measured 60.1-60.7 in)
+const float NEXT_MAX_RANGE_IN  = 100.0; // sanity limit on camera range for later markers
 const float VISITED_RADIUS_IN  = 20.0;  // ignore a marker this close to one already reached
 const float ARROW_TURN_DEG     = 80.0;  // < 90 so a close next marker lands inside the camera view
 const bool  USE_CARD_YAW       = true;  // turn relative to the card's facing, not the approach heading
 const float YAW_MAX_RANGE_IN   = 20.0;  // card yaw is good to ~2 deg inside 20 in, 5-10 deg at 30 in
 const byte  YAW_MIN_FRAMES     = 3;
+const unsigned long YAW_WAIT_MS = 300;  // wait this long at most for card-yaw frames, then turn without it
 const float YAW_MAX_CORR_DEG   = 40.0;  // ignore a yaw correction bigger than this
 
 // ---------------- Looking ----------------
@@ -59,6 +60,7 @@ const float SKIP_RELOOK_DEG     = 10.0;   // smaller turns go straight into the 
 const byte  MAX_ALIGNMENT_TURNS = 4;      // then drive anyway
 constexpr unsigned long VISION_LATENCY_MS = 150;  // camera-to-I2C delay, for frames taken while moving
 const unsigned long NO_PACKET_WARN_MS = 1000;
+const unsigned long I2C_RESTART_MS = 1500;  // no packets this long: restart the I2C hardware
 
 // ---------------- Searching ----------------
 const int   SEARCH_DIR        = 1;      // +1 = counter-clockwise (left), as the instructions require
@@ -74,9 +76,10 @@ const byte ARROW_LEFT    = 1;
 const byte ARROW_RIGHT   = 2;
 const byte ARROW_FALLBACK = ARROW_LEFT;            // turn used when no arrow was read
 const float ARROW_FAR_MAX_RANGE_IN = 60.0;         // votes from looks closer than this count
-const float ARROW_NEAR_RANGE_IN    = 30.0;         // "near" votes: end of the drive and at the marker
+const float ARROW_NEAR_RANGE_IN    = 50.0;         // arrow votes from the approach (reads at 30-50 in were good)
 const byte  ARROW_NEAR_LEAD        = 3;            // near-vote lead that decides right away
 const unsigned long ARROW_LOOK_TIMEOUT_MS = 1000;  // longest wait at a marker
+const byte STILL_SAMPLES_NEEDED = 10;              // wheels fully stopped this many 10 ms samples before the arrow turn
 
 // ---------------- Close-range re-aim during the drive ----------------
 // Range from 5 ft away is only good to a few percent (the marker is ~30 px wide).
@@ -205,6 +208,8 @@ bool has_moved = false;
 bool vision_alive = false;
 unsigned long last_packet_ms = 0;
 unsigned long last_warn_ms = 0;
+unsigned long last_i2c_restart_ms = 0;
+unsigned int i2c_restarts = 0;
 float pending_drive_in = 0.0;   // drive to start when the current turn finishes (0 = look instead)
 
 // current look
@@ -217,6 +222,11 @@ float look_my_sum = 0.0;
 byte look_left = 0;
 byte look_right = 0;
 byte alignment_turns = 0;
+// why cards seen during the current look were not used (printed when a look comes up empty)
+byte rej_range = 0, rej_visited = 0, rej_far = 0;
+byte look_pkts = 0, look_pkts_cards = 0;  // packets during the look, and how many had a marker
+byte still_samples = 0;                   // 10 ms samples in a row with no encoder movement
+float rej_far_in = 0.0;
 
 // current target (odometry frame)
 bool target_valid = false;
@@ -439,6 +449,8 @@ void startMove(MoveType type, float dthetaR, float dthetaL, unsigned long now) {
   desired_pos[LEFT_IDX] = actual_pos[LEFT_IDX] + dthetaL;
   integral_error[0] = 0.0;
   integral_error[1] = 0.0;
+  desired_speed[0] = 0.0;  // start the speed ramp from rest, not from the hold's last value
+  desired_speed[1] = 0.0;
   control_mode = CTRL_POSITION;
   move_type = type;
   move_start_ms = now;
@@ -590,14 +602,24 @@ int pickTarget(const Frame &f, const Pose &p) {
   int best = -1;
   float best_d2 = NEXT_MAX_FROM_LAST_IN * NEXT_MAX_FROM_LAST_IN;
   for (byte k = 0; k < f.count; k++) {
-    if (f.det[k].range_in > max_range) continue;
+    if (f.det[k].range_in > max_range) {
+      if (rej_range < 255) rej_range++;
+      continue;
+    }
     float mx, my;
     markerWorld(p, f.det[k], mx, my);
-    if (isVisited(mx, my)) continue;
+    if (isVisited(mx, my)) {
+      if (rej_visited < 255) rej_visited++;
+      continue;
+    }
     if (markers_reached == 0) return k;  // closest first
     float dx = mx - visited_x[markers_reached - 1];
     float dy = my - visited_y[markers_reached - 1];
     float d2 = dx * dx + dy * dy;
+    if (d2 > NEXT_MAX_FROM_LAST_IN * NEXT_MAX_FROM_LAST_IN) {
+      if (rej_far < 255) rej_far++;
+      rej_far_in = sqrt(d2);
+    }
     if (d2 <= best_d2) {
       best_d2 = d2;
       best = k;
@@ -644,6 +666,8 @@ void handleFrame(const Frame &f, unsigned long now) {
   }
   if (state != ST_LOOK || now - state_start_ms < LOOK_SETTLE_MS) return;
   Pose p = poseAt(now, VISION_LATENCY_MS);  // standing still, so this is the current pose
+  if (look_pkts < 255) look_pkts++;
+  if (f.count > 0 && look_pkts_cards < 255) look_pkts_cards++;
   int k = pickTarget(f, p);
   if (k < 0) {
     if (look_missed < 255) look_missed++;
@@ -740,6 +764,8 @@ void beginLook(unsigned long now) {
   look_seen = look_missed = 0;
   look_angle_sum = look_range_sum = look_mx_sum = look_my_sum = 0.0;
   look_left = look_right = 0;
+  rej_range = rej_visited = rej_far = 0;
+  look_pkts = look_pkts_cards = 0;
   setState(ST_LOOK, now);
 }
 // turn in place; afterwards drive drive_after_in (if > 0) or look again
@@ -792,6 +818,12 @@ void targetFound(unsigned long now) {
   Serial.print(turn_deg, 1);
   Serial.print(F(" deg, drive "));
   Serial.print(dist, 1);
+  if (markers_reached > 0) {
+    float ldx = mx - visited_x[markers_reached - 1];
+    float ldy = my - visited_y[markers_reached - 1];
+    Serial.print(F(" in, from last marker "));
+    Serial.print(sqrt(ldx * ldx + ldy * ldy), 1);
+  }
   Serial.print(F(" in, arrow votes L/R "));
   Serial.print(far_left);
   Serial.print('/');
@@ -813,6 +845,28 @@ void targetFound(unsigned long now) {
 // a look came up empty
 void targetNotSeen(unsigned long now) {
   alignment_turns = 0;
+  Serial.print(F("Look found nothing: "));
+  Serial.print(look_pkts);
+  Serial.print(F(" packets from the Pi, "));
+  Serial.print(look_pkts_cards);
+  Serial.println(F(" with a marker"));
+  if (rej_range || rej_visited || rej_far) {
+    Serial.print(F("Cards seen but not used: "));
+    Serial.print(rej_range);
+    Serial.print(F(" out of camera range, "));
+    Serial.print(rej_visited);
+    Serial.print(F(" already reached, "));
+    Serial.print(rej_far);
+    Serial.print(F(" too far from last marker"));
+    if (rej_far) {
+      Serial.print(F(" (last one "));
+      Serial.print(rej_far_in, 1);
+      Serial.print(F(" in, limit "));
+      Serial.print(NEXT_MAX_FROM_LAST_IN, 0);
+      Serial.print(')');
+    }
+    Serial.println();
+  }
   if (markers_reached > 0 && search_phase == SP_AFTER_ARROW) {
     search_phase = SP_SWEEP1;
     Serial.println(F("Not in view after arrow turn, sweep 1"));
@@ -863,6 +917,7 @@ void arriveAtMarker(unsigned long now) {
     return;
   }
   holdPosition();
+  still_samples = 0;
   setState(ST_AT_MARKER, now);
 }
 void startArrowTurn(byte dir, unsigned long now) {
@@ -894,6 +949,8 @@ void startArrowTurn(byte dir, unsigned long now) {
     if (fabs(yaw) <= YAW_MAX_CORR_DEG) yaw_used = yaw;
   }
   turn += yaw_used;
+  Serial.print(F("Arrow turn (deg, + = CCW): "));
+  Serial.println(turn, 1);
   // after a left turn the marker we just left is on our right, so peek right first
   sweep_sign = (dir == ARROW_LEFT) ? -1 : 1;
   search_phase = SP_AFTER_ARROW;
@@ -923,6 +980,8 @@ void finishRun(unsigned long now, bool fault) {
   Serial.println(search_total_deg, 0);
   Serial.print(F("Bad I2C packets: "));
   Serial.println(rx_bad);
+  Serial.print(F("I2C restarts: "));
+  Serial.println(i2c_restarts);
 }
 void runStateMachine(unsigned long now, bool move_finished) {
   if (move_finished && move_failed && FAULT_ON_MOVE_TIMEOUT) {
@@ -954,8 +1013,20 @@ void runStateMachine(unsigned long now, bool move_finished) {
       if (move_finished) arriveAtMarker(now);
       break;
     case ST_AT_MARKER: {
+      // The drive ends once the wheels are slow, not stopped. Turning while still
+      // rolling makes the wheels fight for a moment (a kick the wrong way), so wait
+      // until neither encoder has moved for STILL_SAMPLES_NEEDED samples.
+      if (actual_speed[0] == 0.0 && actual_speed[1] == 0.0) {
+        if (still_samples < 255) still_samples++;
+      } else {
+        still_samples = 0;
+      }
+      bool stopped = still_samples >= STILL_SAMPLES_NEEDED ||
+                     now - state_start_ms >= ARROW_LOOK_TIMEOUT_MS;
+      if (!stopped) break;
       byte dir = decideArrow(false);
-      bool yaw_ready = !USE_CARD_YAW || near_yaw_n >= YAW_MIN_FRAMES;
+      bool yaw_ready = !USE_CARD_YAW || near_yaw_n >= YAW_MIN_FRAMES ||
+                       now - state_start_ms >= YAW_WAIT_MS;
       if (dir != ARROW_UNKNOWN && yaw_ready) {
         startArrowTurn(dir, now);
       } else if (now - state_start_ms >= ARROW_LOOK_TIMEOUT_MS) {
@@ -1009,6 +1080,18 @@ void loop() {
     vision_alive = true;
     last_packet_ms = now;
     handleFrame(f, now);
+  }
+  // A glitch on the bus (motor noise, a cut-off transfer) can leave the Uno's I2C
+  // hardware stuck so it never hears the Pi again. Restarting it clears that.
+  if (vision_alive && now - last_packet_ms > I2C_RESTART_MS &&
+      now - last_i2c_restart_ms > I2C_RESTART_MS) {
+    last_i2c_restart_ms = now;
+    i2c_restarts++;
+    Wire.end();
+    Wire.begin(ARD_ADDR);
+    Wire.onReceive(receiveEvent);
+    Serial.print(F("I2C restarted (no packets for 1.5 s), count "));
+    Serial.println(i2c_restarts);
   }
   bool move_finished = updateMoveStatus(now);
   runStateMachine(now, move_finished);

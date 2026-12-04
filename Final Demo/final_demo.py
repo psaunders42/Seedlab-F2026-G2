@@ -78,9 +78,35 @@ Detection = namedtuple("Detection", "angle_deg range_in arrow yaw_deg center sid
 
 
 # ---------------- Geometry ----------------
+def target_only_dictionary():
+    """The 6x6 dictionary cut down to the one marker we use (ID 0).
+
+    Matching each candidate square against 1 pattern instead of 50 makes detection
+    noticeably faster. The error-correction limit is copied from the full dictionary,
+    so an ID 0 marker must match just as closely as before. Falls back to the full
+    dictionary on OpenCV versions that can't build a custom one.
+    """
+    full = aruco.getPredefinedDictionary(ARUCO_DICT)
+    try:
+        return aruco.Dictionary(full.bytesList[TARGET_ID:TARGET_ID + 1], full.markerSize,
+                                full.maxCorrectionBits), 0
+    except Exception:
+        pass
+    try:
+        full.bytesList = full.bytesList[TARGET_ID:TARGET_ID + 1]  # older OpenCV
+        return full, 0
+    except Exception:
+        print("Note: this OpenCV can't make a single-marker dictionary; using all 50 IDs")
+        return aruco.getPredefinedDictionary(ARUCO_DICT), TARGET_ID
+
+
 def make_detector():
-    """ArUco detector that works on both old (<4.7) and new OpenCV."""
-    dictionary = aruco.getPredefinedDictionary(ARUCO_DICT)
+    """ArUco detector for ID 0 only, on both old (<4.7) and new OpenCV.
+
+    The returned function gives (corners, ids, rejected) with ids already in the
+    original numbering, so the rest of the code still checks for TARGET_ID.
+    """
+    dictionary, id_offset = target_only_dictionary()
     if hasattr(aruco, "DetectorParameters"):
         params = aruco.DetectorParameters()
     else:
@@ -93,8 +119,18 @@ def make_detector():
     params.adaptiveThreshWinSizeStep = 16
     if hasattr(aruco, "ArucoDetector"):
         detector = aruco.ArucoDetector(dictionary, params)
-        return detector.detectMarkers
-    return lambda gray: aruco.detectMarkers(gray, dictionary, parameters=params)
+        raw = detector.detectMarkers
+    else:
+        raw = lambda gray: aruco.detectMarkers(gray, dictionary, parameters=params)  # noqa: E731
+    if id_offset == TARGET_ID:
+        return raw  # full dictionary: ids are already right
+
+    def detect(gray):
+        corners, ids, rejected = raw(gray)
+        if ids is not None:
+            ids = ids + TARGET_ID  # single-marker dictionary reports index 0
+        return corners, ids, rejected
+    return detect
 
 
 def measure_marker(corners, camera_matrix, dist_coeffs):

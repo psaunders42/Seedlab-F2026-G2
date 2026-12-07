@@ -26,7 +26,7 @@ to a power source that is portable, like a portable battery.
 
 ### Controls
 Connect the lithium ion battery to the voltage monitor, motor shield, 
-and Arduino circuit combination, but keep the switch off. When the correctly updated Demo 1 
+and Arduino circuit combination, but keep the switch off. When the correctly updated FinalDemo.ino
 Arduino code is uploaded to the Arduino via the USB connection, disconnect the USB and install a jumper cable between 
 the Arduino VIN and Shield VOUT pins. It is critical to have no power provided to the Arduino via the barrel jack while this 
 jumper is installed. After the code is uploaded and the jumper is installed, 

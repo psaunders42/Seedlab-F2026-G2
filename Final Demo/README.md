@@ -2,7 +2,8 @@
 
 ## Project Description
 This project basically loops the robot instructions from Demo 2. The robot is instructed to detect and follow the 
-path of 5-8 arucoMarkers within range of less than 5 feet. It will follow the direction the arrows send it based, go the distance it calculates for the whole path.
+path of 5-8 arucoMarkers within range of less than 5 feet. It will follow the direction the arrows send it based, go the distance it calculates for the whole path. This was not much different than demo 2, where we just looped the code to
+follow a path
 
 
 ## Hardware Initialization
